@@ -28,21 +28,18 @@ class _DeliveryEvidenceScreenState extends State<DeliveryEvidenceScreen> {
   Widget build(BuildContext context) {
     final app = AppScope.of(context), feed = app.deliveries;
     return Scaffold(
-      appBar: AppBar(title: const Text('Push delivery evidence')),
+      appBar: AppBar(title: const Text('Notifications')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const Text(
-              'This is your notification delivery history. Provider acceptance does not confirm phone display. Missing receipt/open evidence stays unknown. Acknowledgement does not confirm evacuation or rescue.',
-            ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Optional app receipt and open evidence'),
+              title: const Text('Read receipts'),
               subtitle: Text(
                 app.notificationRegistration.capabilitySupported
-                    ? 'Records callback stages for requested sensor notifications. No location is included. Off by default. Withdrawal stops new callbacks; previously recorded evidence remains.'
-                    : 'Push callbacks are unavailable on this build. Existing evidence remains readable.',
+                    ? 'Optional · record when alerts arrive or open. Turning off stops new receipts.'
+                    : 'Unavailable on this build',
               ),
               value: feed.consent?['enabled'] == true,
               onChanged:
@@ -54,27 +51,16 @@ class _DeliveryEvidenceScreenState extends State<DeliveryEvidenceScreen> {
                   ? (value) => unawaited(feed.changeConsent(value))
                   : null,
             ),
-            Text(
-              'App receipt callbacks awaiting submission: ${feed.receipts.pending}',
-            ),
-            if (feed.receipts.warning != null) Text(feed.receipts.warning!),
-            if (feed.error != null) Text(feed.error!),
+            if (feed.receipts.warning != null) const Text('Receipts pending'),
+            if (feed.error != null) const Text('Notifications unavailable'),
             if (feed.conflicted)
-              const Text(
-                'Evidence changed. Refresh and review before another action. No automatic acknowledgement retry occurred.',
-              ),
+              const Text('History changed. Refresh and review.'),
             TextButton(
               onPressed: feed.loading ? null : () => unawaited(feed.refresh()),
-              child: Text(
-                feed.loading
-                    ? 'Loading evidence…'
-                    : 'Refresh and review evidence',
-              ),
+              child: Text(feed.loading ? 'Updating…' : 'Refresh'),
             ),
-            if (!feed.loading && feed.items.isEmpty)
-              const Text(
-                'No delivery records loaded. This does not establish receipt or phone display.',
-              ),
+            if (!feed.loading && feed.error == null && feed.items.isEmpty)
+              const Text('No notifications yet.'),
             ...feed.items.map((item) {
               final stages = (item['receipt_stages'] as List? ?? [])
                   .whereType<Map>()
@@ -86,29 +72,20 @@ class _DeliveryEvidenceScreenState extends State<DeliveryEvidenceScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'Delivery #${item['id']} · ${item['station_id']} · ${item['severity']}',
+                        '${item['severity']} · ${item['station_id']}',
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
-                      Text('Queued: ${time(item['queued_at'])}'),
-                      Text('Transport: ${item['state']}'),
+                      Text(time(item['queued_at'])),
                       Text(
-                        'Provider accepted: ${item['provider_accepted'] == true ? 'reported by provider' : 'unconfirmed'}',
+                        stages.any((row) => row['stage'] == 'ACKNOWLEDGED')
+                            ? 'Read'
+                            : stages.any((row) => row['stage'] == 'OPENED')
+                            ? 'Opened'
+                            : stages.any((row) => row['stage'] == 'RECEIVED')
+                            ? 'Received on phone'
+                            : 'Phone receipt unconfirmed',
                       ),
-                      if (item['operator_attested_acceptance'] == true)
-                        const Text(
-                          'Acceptance was attested by an operator; transport history is retained.',
-                        ),
-                      Text(
-                        'Expiry: ${time(item['expires_at'])}${item['expired'] == true ? ' · expired' : ''}',
-                      ),
-                      for (final stage in [
-                        'RECEIVED',
-                        'OPENED',
-                        'ACKNOWLEDGED',
-                      ])
-                        Text(
-                          '$stage: ${stages.any((row) => row['stage'] == stage) ? stages.where((row) => row['stage'] == stage).map((row) => '${time(row['recorded_at'])} (${row['basis']})').join(', ') : 'unknown / not instrumented'}',
-                        ),
+                      if (item['expired'] == true) const Text('Expired'),
                       if (item['can_acknowledge'] == true)
                         TextButton(
                           onPressed:
@@ -122,7 +99,7 @@ class _DeliveryEvidenceScreenState extends State<DeliveryEvidenceScreen> {
                                     item['version'] as int,
                                   ),
                                 ),
-                          child: const Text('I have read this notification'),
+                          child: const Text('Mark as read'),
                         ),
                     ],
                   ),
@@ -134,7 +111,7 @@ class _DeliveryEvidenceScreenState extends State<DeliveryEvidenceScreen> {
                 onPressed: feed.loading
                     ? null
                     : () => unawaited(feed.refresh(before: feed.nextBefore)),
-                child: const Text('Older delivery records'),
+                child: const Text('Older notifications'),
               ),
           ],
         ),

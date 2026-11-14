@@ -37,12 +37,12 @@ class CommunityAlertDetailScreen extends StatelessWidget {
             child: tx(
               showStationVerificationNotices && !detail.episode.isOperational
                   // R4: never phrase an unverified record as an instruction.
-                  ? 'Unverified station record. This incident was recorded by a station that has not completed AGAPAY field review, or whose eligibility was withdrawn. It is not an operational warning and not an evacuation instruction. Follow official local authority advisories.'
+                  ? 'Unverified station · check local advisories.'
                   : detail.episode.isResolved
-                  ? 'This episode resolved after a valid NORMAL reading. Peak tier describes the past incident, not the current condition. Resolution does not guarantee an area is safe.'
+                  ? 'Resolved · past peak shown'
                   : detail.episode.severity == AlertLevel.evacuate
-                  ? 'AGAPAY EVACUATE-level sensor alert. The configured EVACUATE sensor threshold was crossed. Prepare to evacuate and follow official local authority instructions. Proceed to a confirmed evacuation site when instructed or when immediate safety requires it.'
-                  : 'AGAPAY sensor alert. Monitor updates and follow official local authority instructions. Prepare emergency supplies and for possible evacuation.',
+                  ? 'Evacuation level reached. Follow official instructions.'
+                  : 'Prepare supplies. Follow local advisories.',
               size: 13,
             ),
           ),
@@ -84,16 +84,9 @@ class CommunityAlertDetailScreen extends StatelessWidget {
                 controller.openDetail(detail.episode.id, offset: offset),
           ),
           gap,
-          tx(
-            'Trigger depth is not peak depth. Latest/recovery depth is the last valid episode reading and may be stale.',
-            size: 11,
-            color: context.colors.muted,
-          ),
+          tx('Last recorded reading', size: 11, color: context.colors.muted),
           gap,
-          tx(
-            'Open the authority-maintained shelter list. Confirm activation, capacity and access with the listed source before traveling. Generic routes do not establish flood-safe access.',
-            size: 12,
-          ),
+          tx('Confirm shelter access before traveling.', size: 12),
           gap,
           ActionButton(
             'VIEW EVACUATION MAP',

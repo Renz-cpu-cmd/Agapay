@@ -24,7 +24,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final app = AppScope.of(context);
-      if (app.user?.role == 'resident' && !app.auth.offlineReader && !app.tracking.tracking) {
+      if (app.user?.role == 'resident' &&
+          !app.auth.offlineReader &&
+          !app.tracking.tracking) {
         app.tracking.refresh();
       }
     });
@@ -116,11 +118,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 10),
               _profileRow(Icons.phone_outlined, 'Phone', user.phone),
               const SizedBox(height: 10),
-              _profileRow(
-                Icons.location_on_outlined,
-                'Barangay',
-                'Profile locality: ${app.barangay}',
-              ),
+              _profileRow(Icons.location_on_outlined, 'Barangay', app.barangay),
               const SizedBox(height: 10),
               _profileRow(
                 Icons.calendar_today_outlined,
@@ -145,10 +143,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
                 icon: const Icon(Icons.lock_outline, size: 18),
-                label: const Text(
-                  'Account security and signed-in devices',
-                  textAlign: TextAlign.center,
-                ),
+                label: const Text('Security', textAlign: TextAlign.center),
               ),
             ],
           ),
@@ -163,7 +158,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _setting(
                 Icons.palette_outlined,
                 'Appearance',
-                'Map follows your theme',
+                '',
                 _link(
                   app.theme.mode == ThemeMode.dark ? 'Dark' : 'Default',
                   () => showModalBottomSheet<void>(
@@ -211,8 +206,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _line(),
               _setting(
                 Icons.home_work_outlined,
-                'Profile locality (self-reported)',
-                'Profile locality; push targeting uses explicit subscriptions',
+                'Barangay',
+                '',
                 _link(
                   app.barangay,
                   () => showModalBottomSheet<void>(
@@ -260,7 +255,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onTap: () => showAboutDialog(
                   context: context,
                   applicationName: 'AGAPAY',
-                  applicationVersion: app.buildInfo.label,
+                  applicationVersion: app.buildInfo.label.split(' · ').first,
                   children: [
                     tx(
                       'Community Flood Early-Warning System for Urdaneta City, Pangasinan.',
@@ -270,7 +265,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: _setting(
                   Icons.info_outline_rounded,
                   'About AGAPAY',
-                  app.buildInfo.label,
+                  app.buildInfo.label.split(' · ').first,
                   SvgIcon('chevron', size: 14, color: context.colors.muted),
                 ),
               ),
@@ -285,7 +280,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: _setting(
                   Icons.privacy_tip_outlined,
                   'Privacy Policy',
-                  'How AGAPAY handles your data',
+                  '',
                   SvgIcon('chevron', size: 14, color: context.colors.muted),
                 ),
               ),
@@ -303,7 +298,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _leaving
               ? 'SIGNING OUT…'
               : app.auth.offlineReader
-              ? 'EXIT OFFLINE READER (LOCAL)'
+              ? 'Exit saved view'
               : 'LOG OUT',
           vertical: 14,
           weight: 600,
@@ -336,7 +331,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         const SizedBox(height: 16),
         tx(
-          'AGAPAY · Community Flood Early-Warning System',
+          '',
           size: 10,
           mono: true,
           color: context.colors.faint,
@@ -397,12 +392,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             weight: 600,
                             color: Colors.white,
                           ),
-                          tx(
-                            sub,
-                            size: 11,
-                            color: context.colors.muted,
-                            height: 1.4,
-                          ),
+                          if (sub.isNotEmpty)
+                            tx(
+                              sub,
+                              size: 11,
+                              color: context.colors.muted,
+                              height: 1.4,
+                            ),
                         ],
                       ),
                     ),

@@ -103,27 +103,14 @@ class _ProductCapabilitySettingsState extends State<ProductCapabilitySettings> {
               ),
             ],
           ),
-          tx(strings.deliveryPolicy, size: 10, color: context.colors.muted),
           tx(
             app.notificationRegistration.capabilitySupported
-                ? 'Device push configured'
-                : 'Device push unavailable on this build',
+                ? 'Notifications available'
+                : 'Notifications unavailable',
             size: 11,
             color: context.colors.secondary,
           ),
-          ExpansionTile(
-            key: const PageStorageKey('profile-notification-permissions'),
-            tilePadding: EdgeInsets.zero,
-            title: tx('Notification permission details', size: 11),
-            children: [
-              tx(
-                'Account preference: ${prefs.ready ? (app.notifications ? 'on' : 'off') : 'unknown'} · Device push: ${app.notificationRegistration.capabilitySupported ? 'configured' : 'unavailable on this build'} · OS notification permission: ${app.notificationRegistration.permissionStatus} · Registration: ${app.notificationRegistration.state.name}',
-                size: 10,
-                color: context.colors.secondary,
-              ),
-            ],
-          ),
-          const Divider(),
+          const Divider(height: 24),
           Row(
             children: [
               Icon(
@@ -144,17 +131,8 @@ class _ProductCapabilitySettingsState extends State<ProductCapabilitySettings> {
               ),
             ],
           ),
-          tx(
-            'OS permission: $permission · Device location service: ${os.service}',
-            size: 10,
-            color: context.colors.secondary,
-          ),
-          tx(strings.locationPolicy, size: 10, color: context.colors.muted),
-          TextButton(
-            onPressed: () => app.refreshCapabilities(),
-            child: const Text('Refresh device permission status'),
-          ),
-          const Divider(),
+          tx(permission, size: 12, color: context.colors.muted),
+          const Divider(height: 24),
           Row(
             children: [
               Icon(Icons.language, size: 21, color: context.colors.link),
@@ -181,7 +159,7 @@ class _ProductCapabilitySettingsState extends State<ProductCapabilitySettings> {
                   : 'Language requested: ${prefs.requestedLanguage}',
             ),
           ),
-          const Divider(),
+          const Divider(height: 24),
           Row(
             children: [
               Icon(
@@ -195,23 +173,21 @@ class _ProductCapabilitySettingsState extends State<ProductCapabilitySettings> {
               ),
             ],
           ),
+          const SizedBox(height: 10),
           DropdownButtonFormField<String>(
             key: ValueKey('${prefs.revision}-$selected'),
             initialValue: selected,
             isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'Verified area selection',
-            ),
             items: [
               const DropdownMenuItem<String>(
                 value: null,
-                child: Text('No verified area selected'),
+                child: Text('Choose area'),
               ),
               for (final area in choices)
                 DropdownMenuItem(
                   value: area['id'] as String,
                   child: Text(
-                    '${area['name']} · ${area['id']}',
+                    area['name'] as String,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -220,17 +196,8 @@ class _ProductCapabilitySettingsState extends State<ProductCapabilitySettings> {
                 ? (value) => prefs.save({'resident_area_id': value})
                 : null,
           ),
-          tx(
-            '${prefs.residentAreaName ?? 'No verified resident area'} · ID ${prefs.residentAreaId ?? '—'}. Profile context does not subscribe you to alerts or establish exposure.',
-            size: 10,
-            color: context.colors.muted,
-          ),
           if (choices.isEmpty)
-            tx(
-              'No verified geographic choices available. Existing locality text remains self-reported.',
-              size: 10,
-              color: context.colors.muted,
-            ),
+            tx('No areas available', size: 12, color: context.colors.muted),
           if (prefs.error != null)
             tx(prefs.error!, size: 11, color: context.colors.red),
           if (prefs.localError != null)
@@ -238,7 +205,7 @@ class _ProductCapabilitySettingsState extends State<ProductCapabilitySettings> {
           if (!prefs.ready || prefs.error != null || prefs.conflicted)
             TextButton(
               onPressed: prefs.busy ? null : prefs.refresh,
-              child: const Text('Refresh preferences; review before saving'),
+              child: const Text('Refresh settings'),
             ),
         ],
       ),

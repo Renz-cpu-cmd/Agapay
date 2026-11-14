@@ -115,6 +115,8 @@ AppController fixtureController({
   ThemePreferenceStore? themeStorage,
   DateTime Function()? observationClock,
   Map<String, dynamic> monitoringChanges = const {},
+  Map<String, dynamic> Function()? rainActivityChanges,
+  List<Map<String, dynamic>> Function()? responseResources,
   bool emptyStations = false,
   int monitoringStatus = 200,
   Future<void>? monitoringReady,
@@ -192,6 +194,15 @@ AppController fixtureController({
             'current_only': current,
           },
         }),
+        200,
+      );
+    }
+    if (request.url.path == '/api/response-resources' &&
+        responseResources != null) {
+      final kind = request.url.queryParameters['kind'];
+      final rows = responseResources().where((r) => r['kind'] == kind).toList();
+      return http.Response(
+        jsonEncode({'items': rows, 'total': rows.length}),
         200,
       );
     }
@@ -371,7 +382,10 @@ AppController fixtureController({
     }
     if (request.url.path.startsWith('/api/rain-activity/')) {
       return http.Response(
-        jsonEncode(rainActivityFixture(station: request.url.pathSegments[2])),
+        jsonEncode({
+          ...rainActivityFixture(station: request.url.pathSegments[2]),
+          ...?rainActivityChanges?.call(),
+        }),
         200,
       );
     }

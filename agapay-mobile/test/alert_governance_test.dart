@@ -92,16 +92,11 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.text('App advisory · cancelled'), findsOneWidget);
-      expect(
-        find.textContaining('Issuer: AGAPAY App Operations'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('Areas: App audience (APP)'), findsOneWidget);
+      expect(find.textContaining('AGAPAY App Operations'), findsOneWidget);
+      expect(find.textContaining('App audience'), findsOneWidget);
       expect(find.textContaining('Expires'), findsOneWidget);
-      await tester.ensureVisible(find.text('Source and update history'));
-      await tester.tap(find.text('Source and update history'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('References original-notice'), findsOneWidget);
+      expect(find.text('Source and update history'), findsNothing);
+      expect(find.textContaining('References original-notice'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       app.dispose();

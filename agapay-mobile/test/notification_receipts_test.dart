@@ -82,25 +82,14 @@ void main() {
         ];
         app.notifyListeners();
         await tester.pump();
-        expect(
-          find.textContaining(
-            'Provider acceptance does not confirm phone display',
-          ),
-          findsOneWidget,
-        );
+        expect(find.text('Read receipts'), findsOneWidget);
         await tester.scrollUntilVisible(
-          find.text('RECEIVED: unknown / not instrumented'),
+          find.text('Phone receipt unconfirmed'),
           150,
         );
-        expect(
-          find.text('RECEIVED: unknown / not instrumented'),
-          findsOneWidget,
-        );
-        expect(find.text('OPENED: unknown / not instrumented'), findsOneWidget);
-        expect(
-          find.text('ACKNOWLEDGED: unknown / not instrumented'),
-          findsOneWidget,
-        );
+        expect(find.text('Phone receipt unconfirmed'), findsOneWidget);
+        expect(find.text('Received on phone'), findsNothing);
+        expect(find.text('Read'), findsNothing);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
         app.dispose();

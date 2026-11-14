@@ -1,7 +1,8 @@
 import 'monitoring_status.dart';
 import 'dart:math' as math;
 import '../../core/ui.dart';
-import 'forecast_panel.dart';
+import 'monitoring_cards.dart';
+import 'resident_trend_chart.dart';
 import '../../models/prediction.dart';
 
 /// Real elapsed-time coordinates. Unknown or reordered times cannot imply a trend.
@@ -275,55 +276,31 @@ class _TrendPainter extends CustomPainter {
 }
 
 class WaterDepthTrendPanel extends StatelessWidget {
-  const WaterDepthTrendPanel({super.key});
+  const WaterDepthTrendPanel({this.homePresentation = false, super.key});
+  final bool homePresentation;
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    final station = app.monitoring.primary;
-    final values =
-        station?.history
-            .map((s) => s.sensorQuality == 'valid' ? s.waterDepthCm : null)
-            .toList() ??
-        <double?>[];
-    return Panel(
+    final monitoring = AppScope.of(context).monitoring;
+    final station = monitoring.primary;
+    return ChartCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          caption('WATER DEPTH TREND'),
-          const SizedBox(height: 6),
-          tx(station?.name ?? 'No station selected', size: 13, weight: 600),
-          tx(
-            station == null
-                ? 'Select a monitoring station on the map.'
-                : '${station.id} · Depth measured ${app.monitoring.measurementAgeLabel(station)} · ${app.monitoring.isFresh(station) ? 'Observed' : 'Last known'}',
-            size: 10,
-            color: context.colors.muted,
+          const SectionHeader('Water level', icon: Icons.show_chart_rounded),
+          ResidentTrendChart(
+            values:
+                station?.history
+                    .map(
+                      (s) => s.sensorQuality == 'valid' ? s.waterDepthCm : null,
+                    )
+                    .toList() ??
+                [],
+            times: station?.history.map((s) => s.recordedAt).toList() ?? [],
+            unit: 'cm',
+            maximumGap: const Duration(seconds: 30),
           ),
-          if (values.whereType<double>().isNotEmpty) ...[
-            StationTrendChart(
-              values: values,
-              times: station!.history
-                  .map((sample) => sample.recordedAt)
-                  .toList(),
-              maximumGap: const Duration(seconds: 30),
-              storageId: 'water-depth',
-              label:
-                  'Recorded water depths in centimeters: ${values.map((v) => v?.toStringAsFixed(1) ?? 'unknown').join(', ')}',
-            ),
-            tx(
-              'Received samples · oldest to latest · cm',
-              size: 10,
-              color: context.colors.muted,
-            ),
-          ] else
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 26),
-              child: tx(
-                'No measured history available.',
-                size: 12,
-                color: context.colors.muted,
-              ),
-            ),
+          if (station != null && !monitoring.isFresh(station))
+            tx('Past readings', size: 11, color: context.colors.muted),
         ],
       ),
     );
@@ -331,7 +308,8 @@ class WaterDepthTrendPanel extends StatelessWidget {
 }
 
 class HybridForecastTrendPanel extends StatelessWidget {
-  const HybridForecastTrendPanel({super.key});
+  const HybridForecastTrendPanel({this.homePresentation = false, super.key});
+  final bool homePresentation;
   @override
   Widget build(BuildContext context) {
     final forecast = AppScope.of(context).forecasts;
@@ -344,108 +322,32 @@ class HybridForecastTrendPanel extends StatelessWidget {
             (data?.publication['uncertainty']?['display_resolution_cm'] as num?)
                 ?.toDouble() ??
             1;
-        final status = forecast.error != null
-            ? 'Forecast service unavailable'
-            : forecast.expired
-            ? 'Forecast expired'
-            : data == null
-            ? 'Checking forecast…'
-            : forecastLabels[data.status] ?? 'Forecast unavailable';
-        return Panel(
+        return ChartCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(child: caption('WATER-DEPTH FORECAST')),
-                  tx(
-                    'ADVISORY ONLY',
-                    size: 9,
-                    mono: true,
-                    color: context.colors.muted,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              tx(status, size: 13, weight: 600, color: context.colors.link),
-              const SizedBox(height: 8),
-              if (available)
-                StationTrendChart(
+              const SectionHeader('Forecast', icon: Icons.auto_graph_rounded),
+              if (available) ...[
+                ResidentTrendChart(
                   values: data!.points.map((p) => p.waterDepthCm).toList(),
                   times: data.points.map((p) => p.targetAt).toList(),
+                  unit: 'cm',
                   maximumGap: const Duration(minutes: 31),
-                  storageId: 'published-forecast',
-                  label: 'Published water-depth forecast',
-                )
-              else
-                Container(
-                  height: 130,
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: context.colors.border),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                  formatValue: (v) => forecastDepth(v, resolution),
+                ),
+                tx('Estimate', size: 11, color: context.colors.muted),
+              ] else
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 26),
                   child: tx(
-                    forecast.error ??
-                        data?.reason ??
-                        'Waiting for a reviewed forecast product.',
-                    size: 11,
-                    color: context.colors.muted,
+                    forecast.expired
+                        ? 'Forecast out of date'
+                        : 'Forecast unavailable',
                     align: TextAlign.center,
+                    size: 13,
+                    color: context.colors.muted,
                   ),
                 ),
-              gap,
-              Row(
-                children: [
-                  for (var i = 0; i < 3; i++)
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          tx(
-                            '+${(i + 1) * 30} minutes',
-                            size: 10,
-                            color: context.colors.muted,
-                          ),
-                          tx(
-                            available
-                                ? '${forecastDepth(data!.points[i].waterDepthCm, resolution)} cm'
-                                : '—',
-                            size: 14,
-                            weight: 700,
-                            mono: true,
-                            color: context.colors.link,
-                          ),
-                          if (available)
-                            tx(
-                              forecastInterval(data!.points[i]),
-                              size: 9,
-                              color: context.colors.muted,
-                            ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              tx(
-                'Published forecast · separate from observed depth',
-                size: 10,
-                color: context.colors.muted,
-              ),
-              ExpansionTile(
-                key: PageStorageKey(
-                  'published-forecast-source-${data?.stationId}',
-                ),
-                tilePadding: EdgeInsets.zero,
-                title: tx(
-                  'Publication source, uncertainty and version',
-                  size: 11,
-                  color: context.colors.link,
-                ),
-                children: const [ForecastPanel(detailed: true)],
-              ),
             ],
           ),
         );
@@ -603,96 +505,43 @@ class PrivateHybridForecastTrendPanel extends StatelessWidget {
 }
 
 class RainfallActivityPanel extends StatelessWidget {
-  const RainfallActivityPanel({super.key});
+  const RainfallActivityPanel({this.homePresentation = false, super.key});
+  final bool homePresentation;
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.of(context);
+    final feed = AppScope.of(context).hybrid;
     return ListenableBuilder(
-      listenable: app.hybrid,
+      listenable: feed,
       builder: (context, _) {
-        final feed = app.hybrid;
         final amount = feed.currentRainMm;
-        final hours = feed.rainfallHours;
         final archive =
             !feed.gaugeFresh && feed.available && feed.data!.historical;
-        return Panel(
+        return ChartCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                spacing: 12,
-                children: [
-                  caption('RAINFALL ACTIVITY'),
-                  tx(
-                    feed.gaugeFresh ? 'Connected' : 'Offline',
-                    size: 10,
-                    color: feed.gaugeFresh
-                        ? context.colors.green
-                        : context.colors.muted,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
+              const SectionHeader('Rainfall', icon: Icons.water_drop_outlined),
+              const SizedBox(height: 10),
               tx(
-                'Received rain this hour',
-                size: 11,
-                color: context.colors.secondary,
+                amount == null ? '— mm' : '${amount.toStringAsFixed(1)} mm',
+                size: 30,
+                display: true,
+                weight: 600,
               ),
               tx(
-                amount == null ? '—' : '${amount.toStringAsFixed(0)} mm',
-                size: 26,
-                mono: true,
-                weight: 700,
-                color: context.colors.link,
-              ),
-              tx(
-                amount == null
-                    ? 'Waiting for current physical gauge readings.'
-                    : 'Incomplete hour · ${feed.data?.rain?['mm_per_tip'] ?? '—'} mm/tip configured',
-                size: 10,
+                amount == null ? 'No current reading' : 'This hour · partial',
+                size: 12,
                 color: context.colors.muted,
               ),
-              tx(
-                '${feed.data?.rain?['current_hour_product']?['interval_start'] ?? '—'} to ${feed.data?.rain?['current_hour_product']?['interval_end'] ?? '—'} · ${feed.data?.rain?['data_source'] ?? 'unknown source'} · ${feed.data?.rain?['current_hour_product']?['coverage'] ?? 'coverage unknown'} · config ${feed.data?.rain?['calibration_version'] ?? 'unknown'}',
-                size: 10,
-                color: context.colors.muted,
+              ResidentTrendChart(
+                values: feed.rainfallHours,
+                times: feed.rainfallTimes,
+                unit: 'mm',
+                bars: true,
+                maximumGap: const Duration(hours: 1, seconds: 1),
               ),
-              if (hours.whereType<double>().isNotEmpty) ...[
-                gap,
-                tx(
-                  archive
-                      ? 'HISTORICAL CONTEXT · archived rainfall'
-                      : 'Completed hourly rainfall · mm',
-                  size: 10,
-                  color: context.colors.secondary,
-                ),
-                StationTrendChart(
-                  values: hours,
-                  times: feed.rainfallTimes,
-                  unit: 'mm / completed hour',
-                  maximumGap: const Duration(hours: 1, seconds: 1),
-                  bars: true,
-                  storageId: 'rainfall',
-                  label:
-                      '${archive ? 'Archived' : 'Completed hourly'} rainfall in millimeters. Missing hours remain unknown.',
-                ),
-                tx(
-                  archive
-                      ? 'Archived input is not current rain.'
-                      : 'Oldest to latest · missing hours remain gaps.',
-                  size: 10,
-                  color: context.colors.muted,
-                ),
-              ] else
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 20),
-                  child: tx(
-                    'No completed rainfall history available.',
-                    size: 11,
-                    color: context.colors.muted,
-                  ),
-                ),
+              if (archive)
+                tx('Past rainfall', size: 11, color: context.colors.muted),
             ],
           ),
         );

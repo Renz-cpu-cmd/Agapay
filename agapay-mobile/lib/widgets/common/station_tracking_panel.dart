@@ -28,7 +28,9 @@ class StationTrackingPanel extends StatelessWidget {
                   spacing: 8,
                   children: [
                     Icon(
-                      active == null ? Icons.location_off_outlined : Icons.my_location,
+                      active == null
+                          ? Icons.location_off_outlined
+                          : Icons.my_location,
                       size: 18,
                       color: active == null ? colors.muted : colors.link,
                     ),
@@ -44,10 +46,8 @@ class StationTrackingPanel extends StatelessWidget {
                 tx(session.stationName, size: 15, weight: 600),
                 tx(
                   active == null
-                      ? 'You are assigned to carry this station. Start tracking to share '
-                            "this phone's GPS position with AGAPAY staff while the app is open."
-                      : 'Sharing this phone’s GPS position with AGAPAY staff every '
-                            '${tracking.interval.inSeconds} s. Keep the app open and the phone with the station.',
+                      ? 'Share this phone’s location with staff while carrying the station.'
+                      : 'Sharing location · keep this app open',
                   size: 12,
                   color: colors.muted,
                 ),
@@ -62,7 +62,8 @@ class StationTrackingPanel extends StatelessWidget {
                     size: 12,
                     mono: true,
                   ),
-                if (tracking.message case final message? when message.isNotEmpty)
+                if (tracking.message case final message?
+                    when message.isNotEmpty)
                   tx(message, size: 12, color: colors.muted),
                 ActionButton(
                   active == null ? 'START TRACKING' : 'STOP TRACKING',

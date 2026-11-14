@@ -307,7 +307,11 @@
 
         const selected = config.markers.find(item => item.id === config.selectedMarkerId);
         if (camera) {
-          map.moveCamera(camera);
+          // mapTypeId is a MapOptions property, not a CameraOptions property.
+          map.moveCamera({ center: camera.center, zoom: camera.zoom, tilt: camera.tilt, heading: camera.heading });
+        } else if (routeViewport) {
+          // A selected shelter must not crop the resident's end of the route.
+          map.fitBounds(routeViewport, 54);
         } else if (selected) {
           map.moveCamera({
             center: { lat: selected.position.latitude, lng: selected.position.longitude },
@@ -315,8 +319,6 @@
             zoom: typeof config.focusZoom === 'number' ? config.focusZoom : 17,
             tilt: config.tilt,
           });
-        } else if (routeViewport) {
-          map.fitBounds(routeViewport, 54);
         } else if (config.fitAll && markerPositions.length > 1) {
           const bounds = new google.maps.LatLngBounds();
           markerPositions.forEach(point => bounds.extend(point));

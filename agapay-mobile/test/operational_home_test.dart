@@ -85,8 +85,8 @@ void main() {
       if (scenario == 'failed API') expect(app.monitoring.error, isNotNull);
       if (scenario != 'login delay') {
         await mount(tester, app, details: true);
-        expect(find.textContaining('Observation tier: UNKNOWN'), findsWidgets);
-        expect(find.text('Sensor episode: None recorded'), findsOneWidget);
+        expect(find.textContaining('No current reading'), findsWidgets);
+        expect(find.text('No recorded alert'), findsOneWidget);
         expect(find.text('95.8'), findsNothing);
         expect(find.textContaining('6.4 mm'), findsNothing);
         expect(find.textContaining('Demo'), findsNothing);
@@ -132,9 +132,9 @@ void main() {
         0,
       );
       await mount(tester, app, details: true);
-      expect(find.text('0.0 mm'), findsOneWidget);
-      expect(find.textContaining('Observation tier: NORMAL'), findsWidgets);
-      expect(find.text('Sensor episode: WARNING'), findsOneWidget);
+      expect(find.text('0.0 cm'), findsOneWidget);
+      expect(find.textContaining('Observed · NORMAL'), findsWidgets);
+      expect(find.text('Active alert: WARNING'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       app.dispose();
@@ -153,7 +153,7 @@ void main() {
       await mount(tester, app);
       final original = app.monitoring.snapshot;
       expectUnknownHome(tester, app);
-      final button = find.text('OPEN TEST WORKSPACE');
+      final button = find.text('Practice');
       await tester.ensureVisible(button);
       await tester.tap(button);
       await tester.pumpAndSettle();

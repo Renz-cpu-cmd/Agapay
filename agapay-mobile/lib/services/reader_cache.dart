@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter/foundation.dart';
+import 'device_secure_storage.dart';
 
 abstract interface class ReaderCacheStorage {
   Future<String?> read(String key);
@@ -12,17 +13,40 @@ abstract interface class ReaderCacheStorage {
 /// Browser storage has a different device/XSS trust boundary; see rollout guide.
 class SecureReaderCacheStorage implements ReaderCacheStorage {
   const SecureReaderCacheStorage();
-  static const _storage = FlutterSecureStorage();
+  static const _storage = deviceSecureStorage;
+  // Cold Android startup can delay the platform channel behind native view and
+  // Keystore initialization. A three-second deadline rejected valid reads on
+  // OPPO even though the underlying encrypted operation could still complete.
+  static const operationTimeout = Duration(seconds: 15);
+  Future<T> _operation<T>(String name, Future<T> Function() action) async {
+    final clock = Stopwatch()..start();
+    try {
+      final result = await action().timeout(operationTimeout);
+      if (kDebugMode && clock.elapsedMilliseconds >= 1000) {
+        debugPrint(
+          'AGAPAY secure reader $name completed: ${clock.elapsedMilliseconds} ms',
+        );
+      }
+      return result;
+    } catch (error) {
+      if (kDebugMode) {
+        debugPrint(
+          'AGAPAY secure reader $name: ${error.runtimeType}, ${clock.elapsedMilliseconds} ms',
+        );
+      }
+      rethrow;
+    }
+  }
+
   @override
   Future<String?> read(String key) =>
-      _storage.read(key: key).timeout(const Duration(seconds: 3));
+      _operation('read', () => _storage.read(key: key));
   @override
-  Future<void> write(String key, String value) => _storage
-      .write(key: key, value: value)
-      .timeout(const Duration(seconds: 3));
+  Future<void> write(String key, String value) =>
+      _operation('write', () => _storage.write(key: key, value: value));
   @override
   Future<void> delete(String key) =>
-      _storage.delete(key: key).timeout(const Duration(seconds: 3));
+      _operation('delete', () => _storage.delete(key: key));
 }
 
 class CachedRead {

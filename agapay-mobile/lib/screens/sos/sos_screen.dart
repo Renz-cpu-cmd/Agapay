@@ -392,7 +392,7 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
     color: const Color(0x30eab308),
     border: const Color(0x60eab308),
     child: tx(
-      'Requests are saved to AGAPAY for responders.',
+      'Test SOS · no emergency dispatch',
       size: 12,
       color: const Color(0xfffbbf24),
       height: 1.5,
@@ -537,20 +537,15 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
                 child: Column(
                   spacing: 12,
                   children: [
-                    SelectableText('Request reference: ${item.requestId}'),
-                    DataRow('Server record', 'SOS-${item.id}', mono: true),
-                    const Divider(height: 1),
-                    DataRow('Received', sosTime(item.createdAt)),
-                    const Divider(height: 1),
                     DataRow('Location', item.location),
-                    const Divider(height: 1),
-                    DataRow(
-                      'Coordinates',
-                      item.latitude == null
-                          ? 'Not provided'
-                          : '${item.latitude!.toStringAsFixed(6)}, ${item.longitude!.toStringAsFixed(6)}',
-                      mono: true,
-                    ),
+                    if (item.latitude != null)
+                      DataRow(
+                        'Coordinates',
+                        item.latitude == null
+                            ? 'Not provided'
+                            : '${item.latitude!.toStringAsFixed(6)}, ${item.longitude!.toStringAsFixed(6)}',
+                        mono: true,
+                      ),
                     if (item.locationRecordedAt != null) ...[
                       const Divider(height: 1),
                       DataRow(
@@ -558,12 +553,11 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
                         '${sosTime(item.locationRecordedAt!)} · ${sosLocationAge(item.locationRecordedAt)} · ${item.accuracyM == null ? 'Accuracy unknown' : '±${item.accuracyM!.round()} m'}',
                       ),
                     ],
-                    DataRow('Location source', item.locationSource),
                     DataRow(
-                      'Sharing consent',
+                      'Location updates',
                       _sharingSosId == item.id
-                          ? 'Foreground updates enabled by you'
-                          : 'Live updates off; request location retained',
+                          ? 'On · while app is open'
+                          : 'Off · request location retained',
                     ),
                     if (item.message.isNotEmpty) ...[
                       const Divider(height: 1),
@@ -586,9 +580,7 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
                         : 'LOAD MAP — shares coordinates with Google Maps',
                   ),
                 ),
-                const Text(
-                  'Opening this map shares the displayed coordinates with the configured map provider. Text location and contacts remain available without it.',
-                ),
+                const Text('Share this location with the map provider.'),
                 if (_privateMapFor == item.id)
                   ClipRRect(
                     borderRadius: BorderRadius.circular(14),
@@ -656,7 +648,7 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
                       ),
                       const SizedBox(height: 4),
                       tx(
-                        'Updates are attempted while the app is open. Check the recorded fix time to confirm what reached AGAPAY. Sharing stops when you stop it, close the app, or staff resolve the SOS.',
+                        'Location sharing runs while this app is open.',
                         size: 11,
                         color: context.colors.secondary,
                         height: 1.5,
@@ -734,9 +726,7 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
               gap,
               if (pending != null) ...[
                 if (!sos.sending)
-                  _error(
-                    'A previous send has not been confirmed. Retry with its saved details and reference to avoid duplicates.',
-                  ),
+                  _error('Send unconfirmed. Retry the saved request.'),
                 Panel(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -785,7 +775,7 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
                 tx(
                   !app.location
                       ? 'Location sharing is off in your profile. You can enter a location manually.'
-                      : 'Optional. Location is requested only when you tap above and included only after you confirm sending.',
+                      : 'Optional · shared after you confirm',
                   size: 11,
                   color: context.colors.muted,
                 ),
@@ -848,7 +838,7 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
                       weight: 600,
                     ),
                     subtitle: tx(
-                      'After you send, AGAPAY receives a new device fix when you move. Sharing runs only while the app is open and stops when the request is resolved.',
+                      'Share location while the app is open.',
                       size: 10,
                       color: context.colors.muted,
                       height: 1.45,
@@ -902,7 +892,7 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
               ),
               gap,
               tx(
-                'Success appears only after the server accepts the request. Live sharing, when selected, runs only in the foreground.',
+                'Wait for a receipt after sending.',
                 size: 11,
                 color: context.colors.muted,
                 align: TextAlign.center,
@@ -913,10 +903,7 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
         final received = sos.lastSent ?? sos.items.firstOrNull;
         return PageContent(
           children: [
-            PageHeading(
-              'SOS requests',
-              'Receipt and response evidence',
-            ),
+            PageHeading('SOS requests', 'Your requests'),
             _notice(),
             gap,
             if (sos.pending != null) const SosOutboxPanel(),
@@ -941,34 +928,10 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Review your location and consent before sending. An unconfirmed send keeps its original reference; do not create a duplicate.',
+              'Review your details before sending.',
               textAlign: TextAlign.center,
             ),
             if (sos.error != null) _error(sos.error!),
-            gap,
-            _sosInfo(
-              Icons.location_on_outlined,
-              'Location sharing',
-              'Choose whether to share your location. Its capture time and accuracy stay visible before you send.',
-            ),
-            gap,
-            _sosInfo(
-              Icons.fact_check_outlined,
-              'Receipt and response',
-              '${sos.loading
-                  ? 'Checking saved requests…'
-                  : sos.error != null
-                  ? 'Receipt history is unavailable. No new receipt is confirmed.'
-                  : received == null
-                  ? 'No received test request is recorded here.'
-                  : 'Open your latest receipt above for recorded actions.'} A server receipt, staff review and an assigned responder are different recorded steps.',
-            ),
-            gap,
-            _sosInfo(
-              Icons.history,
-              'SOS record',
-              'Keep your request reference. Review its history below and check saved requests before trying another send.',
-            ),
             gap,
             const ExpansionTile(
               key: PageStorageKey('sos-help'),
@@ -982,26 +945,6 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
       },
     );
   }
-
-  Widget _sosInfo(IconData icon, String title, String description) => Panel(
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, color: context.colors.link, size: 24),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              tx(title, size: 14, weight: 600),
-              const SizedBox(height: 4),
-              tx(description, size: 12, color: context.colors.secondary),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
 }
 
 /// The original circular action opens consent/review; it never submits a request.

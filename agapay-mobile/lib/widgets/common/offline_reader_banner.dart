@@ -38,16 +38,10 @@ class _OfflineReaderBannerState extends State<OfflineReaderBanner> {
           children: [
             tx(
               app.auth.offlineReader
-                  ? 'OFFLINE READER · LAST KNOWN · NOT LIVE'
-                  : 'LAST KNOWN DATA · SOME FEEDS UNAVAILABLE',
+                  ? 'Offline · saved view'
+                  : 'Updates unavailable · last known',
               size: 12,
               weight: 800,
-            ),
-            tx(
-              app.auth.offlineReader
-                  ? 'Session and current conditions are unconfirmed. No SOS is sent automatically. Exiting this reader clears local access; it does not revoke server sessions or push.'
-                  : 'Some data is last known with original timestamps. A feed outage does not confirm current conditions or SOS receipt. No saved SOS is sent automatically.',
-              size: 10,
             ),
             if (_error != null)
               tx(_error!, size: 11, color: context.colors.red),
@@ -73,17 +67,14 @@ class _OfflineReaderBannerState extends State<OfflineReaderBanner> {
                           } catch (_) {
                             if (mounted) {
                               setState(
-                                () => _error =
-                                    'Connection could not be verified. The reader remains unconfirmed.',
+                                () => _error = 'Connection unavailable.',
                               );
                             }
                           } finally {
                             if (mounted) setState(() => _busy = false);
                           }
                         },
-                  child: Text(
-                    _busy ? 'Checking…' : 'Verify connection & refresh',
-                  ),
+                  child: Text(_busy ? 'Checking…' : 'Reconnect'),
                 ),
                 TextButton(
                   onPressed: () => showModalBottomSheet<void>(

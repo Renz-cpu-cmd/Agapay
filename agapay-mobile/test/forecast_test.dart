@@ -43,9 +43,9 @@ void main() {
       await tester.ensureVisible(find.textContaining('Forecast ID:'));
       await tester.tap(find.textContaining('Forecast ID:'));
       await tester.pumpAndSettle();
-      expect(find.text('Published forecast record'), findsOneWidget);
+      expect(find.text('Forecast'), findsOneWidget);
       expect(
-        find.textContaining('Historical, expired or withdrawn'),
+        find.textContaining('Past forecast · no longer current'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);

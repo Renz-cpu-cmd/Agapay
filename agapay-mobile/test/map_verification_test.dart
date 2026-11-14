@@ -99,36 +99,47 @@ void main() {
   // Owner decision (2026-11-13): verification notices are hidden; an unreviewed station's
   // pin and card use the same tier presentation as a reviewed one.
   for (final variant in unverifiedVariants.entries) {
-    testWidgets('${variant.key}: recorded EVACUATE shows its tier colour without notices', (
-      tester,
-    ) async {
-      expect(showStationVerificationNotices, isFalse);
-      final app = await mountMap(tester, variant.value);
-      final unreviewed = marker(tester, 'STATION_002');
-      expect((unreviewed.color, unreviewed.glyph), (red, 'S'));
-      expect(unreviewed.title, isNot(contains(unverifiedStationTitle)));
-      expect(find.byKey(const ValueKey('map-unverified-STATION_002')), findsNothing);
-      expect(find.textContaining('nverified'), findsNothing);
-      final reviewed = marker(tester, 'STATION_001');
-      expect((reviewed.color, reviewed.glyph), (red, 'S'));
-      expect(find.text('EVACUATE'), findsNWidgets(2));
-      expect(tester.takeException(), isNull);
-      await unmount(tester, app);
-    });
+    testWidgets(
+      '${variant.key}: recorded EVACUATE shows its tier colour without notices',
+      (tester) async {
+        expect(showStationVerificationNotices, isFalse);
+        final app = await mountMap(tester, variant.value);
+        final unreviewed = marker(tester, 'STATION_002');
+        expect((unreviewed.color, unreviewed.glyph), (red, 'S'));
+        expect(unreviewed.title, isNot(contains(unverifiedStationTitle)));
+        expect(
+          find.byKey(const ValueKey('map-unverified-STATION_002')),
+          findsNothing,
+        );
+        expect(find.textContaining('nverified'), findsNothing);
+        final reviewed = marker(tester, 'STATION_001');
+        expect((reviewed.color, reviewed.glyph), (red, 'S'));
+        expect(find.text('EVACUATE'), findsNWidgets(2));
+        expect(tester.takeException(), isNull);
+        await unmount(tester, app);
+      },
+    );
   }
 
   testWidgets('switching stations keeps each station\'s tier presentation', (
     tester,
   ) async {
     final app = await mountMap(tester, unverifiedVariants['prototype']!);
-    for (final id in ['STATION_002', 'STATION_001', 'STATION_002', 'STATION_001']) {
-      final button = find.widgetWithText(TextButton, id);
+    for (final id in [
+      'STATION_002',
+      'STATION_001',
+      'STATION_002',
+      'STATION_001',
+    ]) {
+      final button = find.byKey(ValueKey('station-selector-$id'));
       await tester.ensureVisible(button);
       await tester.tap(button);
       await tester.pumpAndSettle();
       expect(app.monitoring.primary!.id, id);
       expect(
-        tester.widget<AgapayGoogleMap>(find.byType(AgapayGoogleMap)).selectedMarkerId,
+        tester
+            .widget<AgapayGoogleMap>(find.byType(AgapayGoogleMap))
+            .selectedMarkerId,
         id,
       );
       expect(marker(tester, 'STATION_002').color, red);
@@ -150,49 +161,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(marker(tester, 'STATION_001').color, purple);
     expect(marker(tester, 'STATION_002').color, purple);
-    expect(find.text('UNKNOWN · reading not current'), findsNWidgets(2));
+    expect(find.text('Last known'), findsNWidgets(2));
     expect(find.text('EVACUATE'), findsNothing);
     await unmount(tester, app);
   });
 
   for (final theme in [AppTheme.light, AppTheme.dark]) {
-    testWidgets('${theme.brightness.name}: 320px at 2x text, legend and screen reader', (
-      tester,
-    ) async {
-      final semantics = tester.ensureSemantics();
-      final app = await mountMap(
-        tester,
-        unverifiedVariants['prototype']!,
-        theme: theme,
-        textScale: 2,
-        size: const Size(320, 6000),
-      );
-      expect(tester.takeException(), isNull);
-      expect(find.text('Unverified station · not a warning'), findsNothing);
-      expect(find.text(unverifiedStationTitle), findsNothing);
-      expect(find.bySemanticsLabel(RegExp('UNVERIFIED STATION')), findsNothing);
-      final details = find.text('Source and measurement details');
-      for (var i = 0; i < 2; i++) {
-        await tester.ensureVisible(details.at(i));
-        await tester.tap(details.at(i));
-        await tester.pumpAndSettle();
-      }
-      final statuses = tester
-          .widgetList<Text>(find.byKey(const ValueKey('shared-monitoring-status')))
-          .map((w) => w.data!)
-          .toList();
-      expect(statuses.where((s) => s.contains('UNVERIFIED')), isEmpty);
-      expect(
-        statuses.where((s) => s.contains('Verification: AGAPAY field-reviewed')),
-        hasLength(1),
-      );
-      expect(tester.takeException(), isNull);
-      semantics.dispose();
-      await unmount(tester, app);
-    });
+    testWidgets(
+      '${theme.brightness.name}: 320px at 2x text, legend and screen reader',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final app = await mountMap(
+          tester,
+          unverifiedVariants['prototype']!,
+          theme: theme,
+          textScale: 2,
+          size: const Size(320, 6000),
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.text('Unverified station · not a warning'), findsNothing);
+        expect(find.text(unverifiedStationTitle), findsNothing);
+        expect(
+          find.bySemanticsLabel(RegExp('UNVERIFIED STATION')),
+          findsNothing,
+        );
+        expect(find.text('Source and measurement details'), findsNothing);
+        expect(find.text('Observed water depth'), findsNWidgets(2));
+        expect(
+          find.byKey(const ValueKey('shared-monitoring-status')),
+          findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+        semantics.dispose();
+        await unmount(tester, app);
+      },
+    );
   }
 
-  testWidgets('map controls and evacuation navigation still work', (tester) async {
+  testWidgets('map controls and evacuation navigation still work', (
+    tester,
+  ) async {
     final app = await mountMap(tester, unverifiedVariants['prototype']!);
     final hide = find.text('Hide station map');
     await tester.ensureVisible(hide);
@@ -203,8 +211,8 @@ void main() {
     await tester.tap(find.text('Show station map'));
     await tester.pumpAndSettle();
     expect(find.byType(AgapayGoogleMap), findsOneWidget);
-    await tester.ensureVisible(find.text('Evacuation Route'));
-    await tester.tap(find.text('Evacuation Route'));
+    await tester.ensureVisible(find.text('Shelters'));
+    await tester.tap(find.text('Shelters'));
     await tester.pumpAndSettle();
     expect(app.evacuationMap, isTrue);
     expect(find.byType(UnverifiedStationBanner), findsNothing);

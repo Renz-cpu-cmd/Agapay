@@ -7,11 +7,13 @@ class WaterDepthDial extends StatelessWidget {
     required this.depth,
     required this.trend,
     required this.level,
+    this.prominent = false,
     super.key,
   });
   final double? depth;
   final String trend;
   final AlertLevel level;
+  final bool prominent;
 
   @override
   Widget build(BuildContext context) {
@@ -40,9 +42,10 @@ class WaterDepthDial extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 child: tx(
                   depth?.toStringAsFixed(1) ?? '—',
-                  size: 34,
+                  size: prominent ? 44 : 34,
                   weight: 700,
-                  mono: true,
+                  mono: !prominent,
+                  display: prominent,
                   color: text,
                   height: 1.1,
                 ),

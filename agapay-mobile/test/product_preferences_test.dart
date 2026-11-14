@@ -220,7 +220,7 @@ void main() {
         'en',
       ]);
       final strings = AppLocalizationsEn();
-      expect(strings.translationUnavailable, contains('Filipino'));
+      expect(strings.translationUnavailable, 'English only');
     },
   );
   testWidgets(
@@ -246,15 +246,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(
-        find.textContaining('Filipino translation unavailable'),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining('OS permission: Denied or not requested'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('unavailable on this build'), findsOneWidget);
+      expect(find.textContaining('English only'), findsOneWidget);
+      expect(find.textContaining('Denied or not requested'), findsOneWidget);
+      expect(find.text('Notifications unavailable'), findsOneWidget);
       final request = find.text('Request a community language');
       await tester.ensureVisible(request);
       await tester.tap(request);

@@ -42,16 +42,10 @@ class _OfficialNoticesPanelState extends State<OfficialNoticesPanel> {
           Semantics(
             header: true,
             child: tx(
-              widget.compact
-                  ? 'Latest area advisories'
-                  : 'Advisories for your area',
+              widget.compact ? 'Area advisories' : 'Area advisories',
               size: 20,
               weight: 700,
             ),
-          ),
-          tx(
-            'Authority notices and app advisories identify their issuer. Sensor tiers do not issue evacuation orders.',
-            color: context.colors.secondary,
           ),
           if (!widget.compact && reader.areaId != null)
             Wrap(
@@ -59,7 +53,7 @@ class _OfficialNoticesPanelState extends State<OfficialNoticesPanel> {
               runSpacing: 8,
               children: [
                 ChoiceChip(
-                  label: const Text('Current updates'),
+                  label: const Text('Current'),
                   backgroundColor: context.colors.surface,
                   selectedColor: context.colors.surfaceRaised,
                   labelStyle: TextStyle(color: context.colors.text),
@@ -73,7 +67,7 @@ class _OfficialNoticesPanelState extends State<OfficialNoticesPanel> {
                   onSelected: (_) => setState(() => _history = false),
                 ),
                 ChoiceChip(
-                  label: const Text('Notice history'),
+                  label: const Text('History'),
                   backgroundColor: context.colors.surface,
                   selectedColor: context.colors.surfaceRaised,
                   labelStyle: TextStyle(color: context.colors.text),
@@ -93,28 +87,26 @@ class _OfficialNoticesPanelState extends State<OfficialNoticesPanel> {
                   onPressed: feed.loading
                       ? null
                       : () => reader.refresh(past: _history),
-                  child: const Text('Refresh notices'),
+                  child: const Text('Refresh'),
                 ),
               ],
             ),
           if (reader.areaId == null)
-            const Text(
-              'Choose a verified area to see which notices apply. Your profile locality and selected station do not determine this automatically.',
-            )
+            const Text('Choose your area.')
           else ...[
-            if (feed.loading) const Text('Checking notice updates…'),
+            if (feed.loading) const Text('Updating…'),
             if (feed.error != null) Text(feed.error!),
             if (feed.checkedAt != null)
               Text(
-                '${confirmed ? "Checked" : "LAST KNOWN · updates/cancellations unconfirmed"} · ${MonitoringController.ageLabel(now.difference(feed.checkedAt!).inSeconds.clamp(0, 2147483647))} · ${communityAlertTime(feed.checkedAt!)}',
+                '${confirmed ? "Updated" : "Last known"} · ${MonitoringController.ageLabel(now.difference(feed.checkedAt!).inSeconds.clamp(0, 2147483647))}',
               ),
             if (!feed.loading && rows.isEmpty)
               Text(
                 confirmed
                     ? (_history
-                          ? 'No notice history in this scope.'
-                          : 'No current notices for this area. This does not establish safety.')
-                    : 'Current notices cannot be confirmed.',
+                          ? 'No past advisories.'
+                          : 'No current advisories.')
+                    : 'Advisories unavailable.',
               ),
             for (final notice in widget.compact ? rows.take(3) : rows)
               Padding(
@@ -127,12 +119,10 @@ class _OfficialNoticesPanelState extends State<OfficialNoticesPanel> {
               ),
             if (widget.compact) ...[
               if (rows.length > 3 || feed.hasMore)
-                const Text(
-                  'More notices are available. Open alerts to review every page.',
-                ),
+                const Text('More advisories available.'),
               TextButton(
                 onPressed: () => app.navigate(AppTab.alerts),
-                child: const Text('Read advisories and history'),
+                child: const Text('All advisories'),
               ),
             ] else ...[
               if (_history || feed.hasMore)
@@ -147,7 +137,7 @@ class _OfficialNoticesPanelState extends State<OfficialNoticesPanel> {
                                 past: true,
                                 offset: reader.historyOffset - 50,
                               ),
-                        child: const Text('Previous notices'),
+                        child: const Text('Previous'),
                       ),
                     TextButton(
                       onPressed: feed.loading || !feed.hasMore
@@ -159,7 +149,7 @@ class _OfficialNoticesPanelState extends State<OfficialNoticesPanel> {
                               setState(() => _history = true);
                               reader.refresh(past: true, offset: nextOffset);
                             },
-                      child: const Text('More notice history'),
+                      child: const Text('More'),
                     ),
                   ],
                 ),
@@ -204,34 +194,16 @@ class NoticeCard extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           tx('$change · ${n.headline}', size: 18, weight: 700),
-          Text('Issuer: ${n.issuer} (${n.authorityId})'),
-          Text('Areas: ${n.areaNames.join(", ")} (${n.areaIds.join(", ")})'),
-          Text(
-            '${n.severity} severity · ${n.certainty} certainty · ${n.urgency} urgency',
-          ),
+          Text(n.issuer),
+          Text(n.areaNames.join(', ')),
           const SizedBox(height: 8),
           Text(
-            actionable
-                ? 'Action from the issuer'
-                : 'Recorded instruction · $lifecycle${!confirmed ? "; current updates unconfirmed" : ""}',
+            actionable ? 'Instructions' : 'Past instruction · $lifecycle',
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           Text(n.instruction),
           Text(
             'Effective ${communityAlertTime(n.effectiveAt)} · Expires ${communityAlertTime(n.expiresAt)}',
-          ),
-          ExpansionTile(
-            key: PageStorageKey('notice-${n.id}-history'),
-            tilePadding: EdgeInsets.zero,
-            title: const Text('Source and update history'),
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Issued ${communityAlertTime(n.sentAt)} · ${n.messageType} · ${n.id}${n.referenceId == null ? "" : " · References ${n.referenceId}"}${n.supersededBy == null ? "" : " · Replaced by ${n.supersededBy}"}',
-                ),
-              ),
-            ],
           ),
         ],
       ),

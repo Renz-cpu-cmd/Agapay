@@ -97,8 +97,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         if (mounted) {
           setState(() {
             _conflicted = true;
-            _error =
-                'Your account changed. Stale form and password fields discarded. Refresh and review before saving.';
+            _error = 'Account changed. Refresh and review.';
           });
         }
       } else if (mounted) {
@@ -143,7 +142,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           AuthField('Barangay', controller: _barangay, hint: 'Your barangay'),
           gap,
           tx(
-            'Enter your current password to change your email or password. A new password signs you out on all devices.',
+            'Password changes sign out all devices.',
             size: 12,
             color: context.colors.muted,
           ),

@@ -9,13 +9,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/accounts.dart';
 import 'shared_freshness_test.dart' show freshStation, snapshot;
 
-MonitoringStation station(Map<String, Object?> changes) => MonitoringStation.fromJson({
-  ...freshStation(DateTime.now().toUtc()),
-  'latitude': 15.98,
-  'longitude': 120.56,
-  'coordinate_status': 'verified',
-  ...changes,
-});
+MonitoringStation station(Map<String, Object?> changes) =>
+    MonitoringStation.fromJson({
+      ...freshStation(DateTime.now().toUtc()),
+      'latitude': 15.98,
+      'longitude': 120.56,
+      'coordinate_status': 'verified',
+      ...changes,
+    });
 
 void main() {
   group('location label rules', () {
@@ -90,7 +91,10 @@ void main() {
     });
 
     test('authenticated device is not worded as validation', () {
-      final s = station({'source_class': 'physical_device', 'source_trusted': true});
+      final s = station({
+        'source_class': 'physical_device',
+        'source_trusted': true,
+      });
       expect(s.sourceLabel, 'Authenticated registered device');
       expect(s.sourceLabel.toLowerCase(), isNot(contains('verified')));
     });
@@ -118,7 +122,10 @@ void main() {
               'coordinate_basis': 'owner_confirmed',
               'source_class': 'physical_device',
               'source_trusted': true,
-              'configuration': {'status': 'matched', 'validation_status': 'prototype'},
+              'configuration': {
+                'status': 'matched',
+                'validation_status': 'prototype',
+              },
             },
             {
               ...freshStation(now, id: 'STATION_005'),
@@ -137,7 +144,9 @@ void main() {
             child: MaterialApp(
               theme: theme,
               builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(2)),
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: const TextScaler.linear(2)),
                 child: child!,
               ),
               home: const Scaffold(body: MapScreen()),
@@ -146,34 +155,56 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        final map = tester.widget<AgapayGoogleMap>(find.byType(AgapayGoogleMap));
+        final map = tester.widget<AgapayGoogleMap>(
+          find.byType(AgapayGoogleMap),
+        );
         // Centred on the approximate bench station: zoomed out, with exactly one ring.
         expect(map.zoom, 13);
-        expect(map.focusZoom, 13); // what the page applies to the selected marker
-        expect(map.overlays.map((o) => o.id).toList(), ['precision-STATION_001']);
+        expect(
+          map.focusZoom,
+          13,
+        ); // what the page applies to the selected marker
+        expect(map.overlays.map((o) => o.id).toList(), [
+          'precision-STATION_001',
+        ]);
         final ring = map.overlays.single.points;
-        expect(ring.first.latitude, closeTo(ring.last.latitude, 1e-9)); // closed
+        expect(
+          ring.first.latitude,
+          closeTo(ring.last.latitude, 1e-9),
+        ); // closed
         expect(ring.first.longitude, closeTo(ring.last.longitude, 1e-9));
         // The pin stays at the registry pair; the ring never moves or adds pins (R1).
         final pin = map.markers.singleWhere((m) => m.id == 'STATION_001');
-        expect((pin.position.latitude, pin.position.longitude), (15.98, 120.56));
+        expect(
+          (pin.position.latitude, pin.position.longitude),
+          (15.98, 120.56),
+        );
         expect(map.markers.length, 2);
-        expect(find.text('Approximate location (~1 km, owner-confirmed)'), findsOneWidget);
-        expect(find.textContaining('the pin is not the exact installation point'), findsOneWidget);
+        expect(find.text('Approximate location'), findsOneWidget);
+        expect(find.text('Approximate location · shaded area'), findsOneWidget);
         expect(find.text('Confirmed registry location'), findsNothing);
-        expect(find.text('Authenticated registered device'), findsWidgets);
+        expect(find.text('Authenticated registered device'), findsNothing);
         expect(find.text('Registry-verified physical source'), findsNothing);
         // Prototype warnings are kept separately.
         expect(find.byType(UnverifiedStationBanner), findsNothing);
         // A genuinely surveyed station keeps its precise wording and close-up zoom.
-        await tester.ensureVisible(find.widgetWithText(TextButton, 'STATION_005'));
-        await tester.tap(find.widgetWithText(TextButton, 'STATION_005'));
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('station-selector-STATION_005')),
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('station-selector-STATION_005')),
+        );
         await tester.pumpAndSettle();
-        final precise = tester.widget<AgapayGoogleMap>(find.byType(AgapayGoogleMap));
+        final precise = tester.widget<AgapayGoogleMap>(
+          find.byType(AgapayGoogleMap),
+        );
         expect(precise.zoom, 15);
-        expect(precise.focusZoom, isNull); // unchanged close-up for a precise point
-        expect(find.text('Confirmed registry location (±5 m, surveyed)'), findsOneWidget);
-        expect(find.textContaining('the pin is not the exact installation point'), findsNothing);
+        expect(
+          precise.focusZoom,
+          isNull,
+        ); // unchanged close-up for a precise point
+        expect(find.text('Approximate location'), findsOneWidget);
+        expect(find.text('Approximate location · shaded area'), findsNothing);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
         app.dispose();

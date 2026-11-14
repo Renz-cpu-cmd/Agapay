@@ -91,10 +91,7 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
             ],
           ),
           gap,
-          tx(
-            'Email codes expire and work once. Recovery does not sign you in. Staff accounts continue to require their authenticator.',
-            size: 12,
-          ),
+          tx('Use your email code to reset your password.', size: 12),
           gap,
           if (_available) ...[
             AuthField(
@@ -129,7 +126,7 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
             gap,
           ] else ...[
             tx(
-              'Email recovery unavailable. Contact your AGAPAY operator. You can still confirm an existing code below.',
+              'Email unavailable. Enter an existing code or contact support.',
               size: 12,
             ),
             gap,

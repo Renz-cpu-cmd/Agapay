@@ -84,25 +84,16 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('Sensor episode: EVACUATE'), findsOneWidget);
-      expect(find.text('0.0'), findsOneWidget);
+      expect(find.text('Active alert: EVACUATE'), findsOneWidget);
+      expect(find.text('0.0 cm'), findsOneWidget);
       expect(
-        tester.widget<Text>(find.text('0.0')).style!.color,
+        tester.widget<Text>(find.text('0.0 cm')).style!.color,
         isNot(
-          tester
-              .widget<Text>(find.text('Sensor episode: EVACUATE'))
-              .style!
-              .color,
+          tester.widget<Text>(find.text('Active alert: EVACUATE')).style!.color,
         ),
       );
-      expect(
-        find.textContaining('Depth measurement time · PHT'),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining('sensor episode remains unresolved'),
-        findsWidgets,
-      );
+      expect(find.textContaining('Updated'), findsOneWidget);
+      expect(find.textContaining('alert remains active'), findsWidgets);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       app.dispose();

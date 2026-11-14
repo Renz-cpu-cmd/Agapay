@@ -29,12 +29,9 @@ class _SosOutboxPanelState extends State<SosOutboxPanel> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              caption('SOS OUTBOX & RECEIPT'),
+              caption('Saved request'),
               if (sos.lastSent != null)
-                tx(
-                  'Last confirmed server receipt: SOS-${sos.lastSent!.id} · ${sos.lastSent!.requestId}. Receipt does not mean dispatch; current response status may be unavailable.',
-                  size: 11,
-                ),
+                tx('Received · ${sos.lastSent!.requestId}', size: 11),
               if (draft != null) ...[
                 tx(
                   labels[sos.pendingState] ?? 'RECEIPT UNCONFIRMED',
@@ -56,10 +53,7 @@ class _SosOutboxPanelState extends State<SosOutboxPanel> {
                   size: 10,
                 ),
                 if (sos.pendingState == 'conflict')
-                  tx(
-                    'Keep this reference. Review the received history with an app operator before trying again.',
-                    size: 12,
-                  ),
+                  tx('Keep this reference for follow-up.', size: 12),
                 Wrap(
                   spacing: 8,
                   children: [
@@ -71,9 +65,7 @@ class _SosOutboxPanelState extends State<SosOutboxPanel> {
                               app.auth.offlineReader
                           ? null
                           : () => sos.refresh(),
-                      child: const Text(
-                        'Check whether this request was received',
-                      ),
+                      child: const Text('Check receipt'),
                     ),
                     if (['queued', 'unknown'].contains(sos.pendingState))
                       TextButton(

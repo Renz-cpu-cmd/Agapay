@@ -15,6 +15,7 @@ class SecureReceiptStorage implements ReceiptStorage {
   const SecureReceiptStorage();
   static const _storage = FlutterSecureStorage(
     aOptions: AndroidOptions(
+      resetOnError: false,
       storageNamespace: 'agapay_notification_receipts_v1',
     ),
     iOptions: IOSOptions(accountName: 'agapay_notification_receipts_v1'),

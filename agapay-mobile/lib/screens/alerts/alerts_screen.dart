@@ -36,25 +36,20 @@ class _AlertsScreenState extends State<AlertsScreen> {
     final page = resource.data;
     return PageContent(
       children: [
-        const PageHeading('Alerts', 'Community Alert History'),
+        const PageHeading('Alerts', 'Latest updates'),
         if (app.notices.current.items.isNotEmpty)
           const OfficialNoticesPanel()
         else
           ExpansionTile(
             // Own PageStorage identity: unkeyed, it shares the Alerts page-scroll slot.
             key: const PageStorageKey('alerts-area-advisories'),
-            title: const Text('Advisories for your area'),
+            title: const Text('Area advisories'),
             children: const [ResidentAreaPanel(), OfficialNoticesPanel()],
           ),
         gap,
         Semantics(
           header: true,
-          child: tx('Station sensor episodes', size: 20, weight: 700),
-        ),
-        tx(
-          'Recorded sensor episodes · separate from authority advisories',
-          size: 10,
-          color: context.colors.muted,
+          child: tx('Station alerts', size: 20, weight: 700),
         ),
         gap,
         Wrap(
@@ -62,12 +57,12 @@ class _AlertsScreenState extends State<AlertsScreen> {
           runSpacing: 8,
           children: [
             SelectionButton(
-              'Active episodes',
+              'Active',
               selected: !_history,
               onPressed: () => setState(() => _history = false),
             ),
             SelectionButton(
-              'Episode history',
+              'History',
               selected: _history,
               onPressed: () {
                 setState(() => _history = true);
@@ -86,18 +81,14 @@ class _AlertsScreenState extends State<AlertsScreen> {
         ),
         if (!_history && page != null)
           tx('${page.total} active sensor alerts', size: 12, weight: 600),
-        if (showStationVerificationNotices && page != null && page.items.any((e) => !e.isOperational))
+        if (showStationVerificationNotices &&
+            page != null &&
+            page.items.any((e) => !e.isOperational))
           tx(
             'Includes unverified station records — these are not operational warnings.',
             size: 11,
             weight: 600,
             color: context.colors.secondary,
-          ),
-        if (_history)
-          tx(
-            'History includes active and resolved episodes. Resolved severity is the peak tier.',
-            size: 11,
-            color: context.colors.muted,
           ),
         gap,
         if (resource.loading) tx('Loading community alerts…'),
@@ -105,7 +96,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
           Panel(child: tx('Alert service is currently unavailable.')),
           gap,
           tx(
-            'Current alert state cannot be confirmed. Refresh to retry; no offline copy is shown.',
+            'Alerts unavailable. Refresh to retry.',
             size: 12,
             color: context.colors.muted,
           ),
@@ -144,30 +135,13 @@ class _AlertsScreenState extends State<AlertsScreen> {
           ),
         ],
         gap,
-        tx(
-          'Times shown in Philippine time (PHT). Ingress origin is not recorded for these episodes. Last valid depths may be stale; invalid readings do not resolve alerts.',
-          size: 11,
-          color: context.colors.muted,
-        ),
-        ExpansionTile(
-          key: const PageStorageKey('alerts-delivery-evidence'),
-          title: const Text('Notification receipt and acknowledgement'),
-          subtitle: const Text(
-            'Delivery evidence is separate from authority instructions',
+        TextButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const DeliveryEvidenceScreen(),
+            ),
           ),
-          children: [
-            const Text(
-              'Opening an advisory does not confirm that help is on the way. Acknowledgement is available only for supported push delivery records.',
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const DeliveryEvidenceScreen(),
-                ),
-              ),
-              child: const Text('Push delivery evidence'),
-            ),
-          ],
+          child: const Text('Notifications'),
         ),
       ],
     );

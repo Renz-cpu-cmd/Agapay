@@ -31,28 +31,19 @@ class SosReceiptCard extends StatelessWidget {
         children: [
           Semantics(
             header: true,
-            child: tx('Did my request reach AGAPAY?', size: 20, weight: 700),
+            child: tx('Request status', size: 20, weight: 700),
           ),
           tx('REQUEST RECEIVED', weight: 800, color: context.colors.link),
-          const Text(
-            'Server receipt confirmed. This does not confirm that a person has reviewed it or that a responder was sent.',
-          ),
+          const Text('Received by AGAPAY · dispatch unconfirmed'),
           SelectableText('Request reference: ${item.requestId}'),
-          Text(
-            'Server record: SOS-${item.id} · Received ${sosTime(item.createdAt)}',
-          ),
-          Text(
-            '${current ? 'Last checked status' : 'LAST KNOWN STATUS · current response unconfirmed'}: ${item.status}',
-          ),
+          Text('Received ${sosTime(item.createdAt)}'),
+          Text('${current ? 'Status' : 'Last known'}: ${item.status}'),
           if (item.acknowledgedAt != null)
             Text(
               'Review recorded: ${item.acknowledgedBy ?? 'Staff identity unavailable'} · ${sosTime(item.acknowledgedAt!)}',
             ),
           if (onOpen != null)
-            TextButton(
-              onPressed: onOpen,
-              child: const Text('View ownership and action timeline'),
-            ),
+            TextButton(onPressed: onOpen, child: const Text('Timeline')),
         ],
       ),
     );

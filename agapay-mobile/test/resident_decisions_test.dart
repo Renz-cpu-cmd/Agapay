@@ -341,11 +341,8 @@ void main() {
           );
           await tester.pump(const Duration(milliseconds: 100));
           expect(find.text('UNKNOWN'), findsOneWidget);
-          expect(
-            find.textContaining('Device heartbeat: unknown'),
-            findsOneWidget,
-          );
-          expect(find.textContaining('Sensor: unknown'), findsOneWidget);
+          expect(find.textContaining('No data'), findsOneWidget);
+          expect(find.text('No valid reading'), findsNWidgets(2));
           expect(find.text('Help and contacts'), findsNothing);
           if (scale == 1) {
             expect(tester.getRect(find.text('cm')).bottom, lessThan(764));
@@ -430,10 +427,10 @@ void main() {
           await tester.pump();
         }
         final headings = [
-          'Latest area advisories',
+          'Area advisories',
           'WATER DEPTH',
-          'WATER DEPTH TREND',
-          'WATER-DEPTH FORECAST',
+          'Water level',
+          'Forecast',
         ];
         for (var i = 1; i < headings.length; i++) {
           expect(
@@ -473,23 +470,18 @@ void main() {
         }
 
         await screenshot('home');
-        await tester.ensureVisible(
+        expect(
           find.text('Area advisories and verified contacts'),
+          findsNothing,
         );
-        await tester.tap(find.text('Area advisories and verified contacts'));
-        await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('Verified contacts'));
-        await tester.tap(find.text('Verified contacts'));
-        await tester.pumpAndSettle();
-        expect(find.text('Help and contacts'), findsOneWidget);
-        final shelters = find.text('Shelters and road reports').last;
+        final shelters = find.text('Shelters');
         await tester.ensureVisible(shelters);
         await tester.tap(shelters);
         await tester.pumpAndSettle();
         expect(app.tab, AppTab.map);
-        expect(find.text('Help and contacts'), findsNothing);
+        expect(app.evacuationMap, isTrue);
         await mount(const AlertsScreen());
-        expect(find.text('Advisories for your area'), findsOneWidget);
+        expect(find.text('Area advisories'), findsOneWidget);
         expect(find.textContaining('cancelled'), findsWidgets);
         await screenshot('alerts');
         expect(tester.takeException(), isNull);

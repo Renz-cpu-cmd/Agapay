@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'device_secure_storage.dart';
 
 abstract class SosDraftStore {
   Future<Map<String, dynamic>?> read(int userId);
@@ -8,7 +8,7 @@ abstract class SosDraftStore {
 }
 
 class SecureSosDraftStore implements SosDraftStore {
-  final _storage = const FlutterSecureStorage();
+  final _storage = deviceSecureStorage;
   String _key(int userId) => 'agapay_sos_pending_$userId';
   @override
   Future<Map<String, dynamic>?> read(int userId) async {

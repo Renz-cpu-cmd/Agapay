@@ -262,9 +262,8 @@ void main() {
             );
           }
           if (tab == AppTab.map) {
-            final stationButton = find.widgetWithText(
-              TextButton,
-              'STATION_001',
+            final stationButton = find.byKey(
+              const ValueKey('station-selector-STATION_001'),
             );
             await tester.ensureVisible(stationButton);
             await tester.tap(stationButton);

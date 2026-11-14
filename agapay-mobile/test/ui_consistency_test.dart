@@ -115,7 +115,7 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
         expect(tester.takeException(), isNull, reason: 'sensor detail top');
         expect(
-          tester.getRect(find.text('95.8').first).top,
+          tester.getRect(find.textContaining('95.8').first).top,
           lessThan(660),
           reason:
               'large text must not push the primary depth below the initial viewport',

@@ -44,7 +44,7 @@ class ExerciseTestOptIn extends StatefulWidget {
   static const explanation =
       'Testing only. When on, an AGAPAY administrator may send clearly labelled '
       '"$exerciseAlertTitle" messages to this device during a scheduled exercise. '
-      'It does not change your flood alert settings, and you can turn it off at any time.';
+      'Optional · turn off anytime';
 
   @override
   State<ExerciseTestOptIn> createState() => _ExerciseTestOptInState();
@@ -134,7 +134,8 @@ class _ExerciseTestOptInState extends State<ExerciseTestOptIn> {
             title: const Text('Receive exercise test alerts on this device'),
             subtitle: Text(_optedIn ? 'On · testing only' : 'Off'),
             value: _optedIn,
-            onChanged: _busy || _message != null && _message!.contains('not enabled')
+            onChanged:
+                _busy || _message != null && _message!.contains('not enabled')
                 ? null
                 : _change,
           ),

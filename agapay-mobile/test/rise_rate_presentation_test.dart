@@ -29,7 +29,7 @@ void main() {
       expect(find.text('— UNKNOWN TREND'), findsOneWidget);
       expect(
         find.textContaining('Rate — · Insufficient timing coverage'),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.text('→ STABLE'), findsNothing);
       expect(find.textContaining('+3.2 cm / 10 min'), findsNothing);
@@ -65,7 +65,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.textContaining('1.200 cm/min · range 1.100 to 1.300'),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.text('↗ RISING'), findsOneWidget);
       expect(tester.takeException(), isNull);

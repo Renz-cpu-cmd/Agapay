@@ -36,11 +36,9 @@ class MainNavigationShell extends StatelessWidget {
                   'degraded')
                 Padding(
                   padding: const EdgeInsets.all(8),
-                  child: Text(
-                    app.monitoring.snapshot!.serviceHealth!['message']
-                            as String? ??
-                        'Some live services are degraded. Check timestamps.',
-                    style: const TextStyle(fontSize: 11),
+                  child: const Text(
+                    'Some updates unavailable',
+                    style: TextStyle(fontSize: 11),
                   ),
                 ),
               Expanded(

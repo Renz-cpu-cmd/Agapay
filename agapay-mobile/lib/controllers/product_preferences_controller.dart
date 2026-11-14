@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../services/device_secure_storage.dart';
 import '../services/auth_api.dart';
 
 abstract interface class ProductPreferenceStore {
@@ -10,7 +10,7 @@ abstract interface class ProductPreferenceStore {
 
 class DeviceProductPreferenceStore implements ProductPreferenceStore {
   const DeviceProductPreferenceStore();
-  static const storage = FlutterSecureStorage();
+  static const storage = deviceSecureStorage;
   @override
   Future<String?> read(int owner) =>
       storage.read(key: 'agapay_product_preferences_v1_$owner');

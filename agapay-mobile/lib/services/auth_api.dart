@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'device_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import '../models/account.dart';
 import 'reader_cache.dart';
@@ -22,7 +22,7 @@ abstract class TokenStore {
 }
 
 class SecureTokenStore implements TokenStore {
-  final _storage = const FlutterSecureStorage();
+  final _storage = deviceSecureStorage;
   static const _key = 'agapay_session';
   @override
   Future<String?> read() => _storage.read(key: _key);
@@ -100,7 +100,10 @@ class AuthApi {
     try {
       await reader.remember(token, profile);
       if (epoch == _epoch) cacheWarning = null;
-    } catch (_) {
+    } catch (error) {
+      if (kDebugMode) {
+        debugPrint('AGAPAY reader identity save: ${error.runtimeType}');
+      }
       if (epoch == _epoch) {
         cacheWarning =
             'Encrypted offline saving is unavailable on this device.';
@@ -162,7 +165,10 @@ class AuthApi {
                   ? const Duration(hours: 24)
                   : null,
             );
-          } catch (_) {
+          } catch (error) {
+            if (kDebugMode) {
+              debugPrint('AGAPAY reader response save: ${error.runtimeType}');
+            }
             cacheWarning =
                 'Encrypted offline saving is unavailable on this device.';
           }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import '../core/ui.dart';
 import '../models/prediction.dart';
+import '../widgets/common/resident_trend_chart.dart';
 
 class ForecastRecordScreen extends StatefulWidget {
   const ForecastRecordScreen({required this.id, super.key});
@@ -53,8 +54,7 @@ class _ForecastRecordScreenState extends State<ForecastRecordScreen> {
       if (mounted && ticket == generation) {
         setState(() {
           data = null;
-          error =
-              'Forecast record unavailable. No current forecast is inferred.';
+          error = 'Forecast unavailable.';
         });
       }
     }
@@ -70,48 +70,30 @@ class _ForecastRecordScreenState extends State<ForecastRecordScreen> {
   Widget build(BuildContext context) {
     final product = data;
     return Scaffold(
-      appBar: AppBar(title: const Text('Published forecast record')),
+      appBar: AppBar(title: const Text('Forecast')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text(
-            'This immutable record is separate from current measurements, alerts and authority-issued instructions.',
-          ),
           if (error != null) Text(error!),
           if (product != null) ...[
-            Text(
-              current
-                  ? 'Within original validity at read time'
-                  : 'Historical, expired or withdrawn — do not use as a current forecast',
-            ),
-            Text(
-              'Forecast ${product.publication['forecast_id']} · ${product.stationId}',
-            ),
-            Text(
-              'Generated ${product.generatedAt} · expires ${product.validUntil}',
-            ),
-            Text('Input cutoff ${product.publication['data_cutoff']}'),
-            Text(
-              'Local sensor depth · cm · datum ${product.publication['reference_datum']}',
-            ),
-            Text(
-              'Model ${product.modelVersion} · binding ${product.publication['deployment_version']}',
-            ),
-            Text('Configuration ${product.publication['configuration_hash']}'),
-            Text(
-              'Source ${product.publication['ingress_identity']} · registry ${product.publication['registry_version']}',
-            ),
-            for (final point in product.points)
-              Text(
-                '+${point.horizonMinutes} min · ${point.targetAt?.toUtc()} · ${forecastDepth(point.waterDepthCm, (product.publication['uncertainty']?['display_resolution_cm'] as num?)?.toDouble() ?? 1)} cm · ${forecastInterval(point)}',
+            Text(current ? 'Estimate' : 'Past forecast · no longer current'),
+            ResidentTrendChart(
+              values: product.points.map((p) => p.waterDepthCm).toList(),
+              times: product.points.map((p) => p.targetAt).toList(),
+              unit: 'cm',
+              maximumGap: const Duration(minutes: 31),
+              formatValue: (value) => forecastDepth(
+                value,
+                (product.publication['uncertainty']?['display_resolution_cm']
+                            as num?)
+                        ?.toDouble() ??
+                    1,
               ),
-            const Text(
-              'Original published values; opening this record never extends its expiry.',
             ),
           ],
           TextButton(
             onPressed: () => unawaited(load()),
-            child: const Text('Reload record'),
+            child: const Text('Refresh'),
           ),
         ],
       ),

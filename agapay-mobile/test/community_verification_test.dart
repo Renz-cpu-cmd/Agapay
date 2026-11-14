@@ -15,7 +15,7 @@ import 'package:http/testing.dart';
 import 'support/accounts.dart';
 import 'support/community_alerts.dart';
 
-const evacuationInstruction = 'Prepare to evacuate';
+const evacuationInstruction = 'Follow official';
 
 AppController communityApp({required String? verification}) {
   final api = AuthApi(
@@ -25,7 +25,10 @@ AppController communityApp({required String? verification}) {
       final episode = communityEpisode(verification: verification);
       final body = r.url.path.endsWith('/501')
           ? {...communityDetail(), ...episode}
-          : {'items': [episode], 'total': 1};
+          : {
+              'items': [episode],
+              'total': 1,
+            };
       return http.Response(jsonEncode(body), 200);
     }),
   );
@@ -134,10 +137,16 @@ void main() {
       for (final change in <Map<String, Object?>>[
         {'depth_source_trusted': false},
         {
-          'configuration': {'status': 'matched', 'validation_status': 'bench_reviewed'},
+          'configuration': {
+            'status': 'matched',
+            'validation_status': 'bench_reviewed',
+          },
         },
         {
-          'configuration': {'status': 'mismatch', 'validation_status': 'field_reviewed'},
+          'configuration': {
+            'status': 'mismatch',
+            'validation_status': 'field_reviewed',
+          },
         },
         {
           'lifecycle': {'state': 'maintenance'},
@@ -158,26 +167,27 @@ void main() {
     final mode = theme.brightness.name;
     // Owner decision (2026-11-13): verification notices are hidden on screen; an unreviewed
     // station is presented like a reviewed one. External alerts stay gated by the backend.
-    testWidgets('unreviewed list shows no verification notice ($mode, 2x text, 320px)', (
-      tester,
-    ) async {
-      expect(showStationVerificationNotices, isFalse);
-      final app = communityApp(verification: 'unverified');
-      await pumpScreen(
-        tester,
-        app,
-        const AlertsScreen(),
-        theme: theme,
-        textScale: 2,
-        size: const Size(320, 4000),
-      );
-      expect(find.text(unverifiedStationTitle), findsNothing);
-      expect(find.textContaining('nverified'), findsNothing);
-      expect(find.textContaining('not an operational warning'), findsNothing);
-      expect(find.textContaining('EVACUATE'), findsWidgets);
-      expect(tester.takeException(), isNull);
-      await unmount(tester, app);
-    });
+    testWidgets(
+      'unreviewed list shows no verification notice ($mode, 2x text, 320px)',
+      (tester) async {
+        expect(showStationVerificationNotices, isFalse);
+        final app = communityApp(verification: 'unverified');
+        await pumpScreen(
+          tester,
+          app,
+          const AlertsScreen(),
+          theme: theme,
+          textScale: 2,
+          size: const Size(320, 4000),
+        );
+        expect(find.text(unverifiedStationTitle), findsNothing);
+        expect(find.textContaining('nverified'), findsNothing);
+        expect(find.textContaining('not an operational warning'), findsNothing);
+        expect(find.textContaining('EVACUATE'), findsWidgets);
+        expect(tester.takeException(), isNull);
+        await unmount(tester, app);
+      },
+    );
 
     testWidgets('unreviewed detail is presented like a reviewed one ($mode)', (
       tester,
@@ -200,23 +210,30 @@ void main() {
       await unmount(tester, app);
     });
 
-    testWidgets('unreviewed station on home shows its tier without notices ($mode)', (
-      tester,
-    ) async {
-      final app = fixtureController(
-        monitoringChanges: monitoringFor(reviewed: false),
-      );
-      await app.login('resident@example.com', 'password123');
-      await pumpScreen(tester, app, const HomeScreen(), theme: theme, textScale: 1.5);
-      expect(find.text(unverifiedStationTitle), findsNothing);
-      expect(find.textContaining('nverified'), findsNothing);
-      expect(find.textContaining('Not an operational warning'), findsNothing);
-      expect(tester.takeException(), isNull);
-      await pumpScreen(tester, app, const AlertDetailsScreen(), theme: theme);
-      expect(find.text(unverifiedStationTitle), findsNothing);
-      expect(find.textContaining('nverified'), findsNothing);
-      await unmount(tester, app);
-    });
+    testWidgets(
+      'unreviewed station on home shows its tier without notices ($mode)',
+      (tester) async {
+        final app = fixtureController(
+          monitoringChanges: monitoringFor(reviewed: false),
+        );
+        await app.login('resident@example.com', 'password123');
+        await pumpScreen(
+          tester,
+          app,
+          const HomeScreen(),
+          theme: theme,
+          textScale: 1.5,
+        );
+        expect(find.text(unverifiedStationTitle), findsNothing);
+        expect(find.textContaining('nverified'), findsNothing);
+        expect(find.textContaining('Not an operational warning'), findsNothing);
+        expect(tester.takeException(), isNull);
+        await pumpScreen(tester, app, const AlertDetailsScreen(), theme: theme);
+        expect(find.text(unverifiedStationTitle), findsNothing);
+        expect(find.textContaining('nverified'), findsNothing);
+        await unmount(tester, app);
+      },
+    );
   }
 
   testWidgets('verified incident keeps the original operational presentation', (
@@ -224,14 +241,21 @@ void main() {
   ) async {
     final app = communityApp(verification: 'operational')
       ..showCommunityAlert(501);
-    await pumpScreen(tester, app, const AlertDetailsScreen(), theme: AppTheme.dark);
+    await pumpScreen(
+      tester,
+      app,
+      const AlertDetailsScreen(),
+      theme: AppTheme.dark,
+    );
     expect(find.byType(UnverifiedStationBanner), findsNothing);
     expect(find.text('EVACUATE'), findsOneWidget);
     expect(find.textContaining(evacuationInstruction), findsOneWidget);
     await unmount(tester, app);
   });
 
-  testWidgets('reviewed station keeps operational home guidance', (tester) async {
+  testWidgets('reviewed station keeps operational home guidance', (
+    tester,
+  ) async {
     final app = fixtureController(
       monitoringChanges: monitoringFor(reviewed: true),
     );

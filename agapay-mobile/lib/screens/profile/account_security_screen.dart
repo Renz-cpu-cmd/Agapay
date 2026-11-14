@@ -122,10 +122,7 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
             ),
             gap,
             tx('Signed-in sessions', size: 16, weight: 700),
-            tx(
-              'Expiry alone does not disable push. Explicit revocation signs out that session and removes its push authorization.',
-              size: 11,
-            ),
+            tx('Sign out a device to stop its push alerts.', size: 11),
             gap,
             for (final session in sessions)
               Panel(

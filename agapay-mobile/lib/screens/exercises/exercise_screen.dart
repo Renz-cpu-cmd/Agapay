@@ -38,9 +38,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
           children: [
             tx('Test workspace', display: true, size: 24, weight: 700),
             gap,
-            tx(
-              'Example readings for testing. These controls stay on this screen and do not change station measurements, alerts or notifications.',
-            ),
+            tx('Example readings · practice only'),
             gap,
             Wrap(
               spacing: 8,

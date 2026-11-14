@@ -116,7 +116,7 @@ class _AlertSubscriptionsPanelState extends State<AlertSubscriptionsPanel> {
         children: [
           caption('PUSH ALERT SUBSCRIPTIONS'),
           tx(
-            'Choose stations or verified areas. Your profile barangay and map selection do not enroll you. Authorized citywide overrides are separate.',
+            'Choose alerts by station or area.',
             size: 11,
             color: context.colors.muted,
           ),
@@ -140,7 +140,7 @@ class _AlertSubscriptionsPanelState extends State<AlertSubscriptionsPanel> {
                         : matching.first as Map;
                     return CheckboxListTile(
                       title: Text(name),
-                      subtitle: Text('$kind · $id'),
+                      subtitle: Text(kind == 'area' ? 'Area' : 'Station'),
                       value: current?['enabled'] == true,
                       onChanged: _busy
                           ? null

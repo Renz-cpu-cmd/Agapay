@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../services/device_secure_storage.dart';
 
 abstract interface class ThemePreferenceStore {
   Future<String?> read();
@@ -9,7 +9,7 @@ abstract interface class ThemePreferenceStore {
 
 class DeviceThemePreferenceStore implements ThemePreferenceStore {
   const DeviceThemePreferenceStore();
-  static const _storage = FlutterSecureStorage();
+  static const _storage = deviceSecureStorage;
   static const _key = 'agapay_theme';
   @override
   Future<String?> read() => _storage.read(key: _key);

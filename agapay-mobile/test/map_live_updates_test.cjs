@@ -20,8 +20,11 @@ function harness() {
     constructor(element, options) { this.options = options; this.camera = options; this.cameraMoves = 0; maps.push(this); }
     getCenter() { return this.camera.center; } getZoom() { return this.camera.zoom; } getTilt() { return this.camera.tilt; }
     getHeading() { return this.camera.heading; } getMapTypeId() { return 'roadmap'; }
-    moveCamera(camera) { this.camera = camera; this.cameraMoves++; }
-    fitBounds() { this.cameraMoves++; }
+    moveCamera(camera) {
+      assert.ok(Object.keys(camera).every(key => ['center', 'zoom', 'tilt', 'heading'].includes(key)), 'CameraOptions cannot contain mapTypeId');
+      this.camera = camera; this.cameraMoves++;
+    }
+    fitBounds(bounds) { this.bounds = bounds; this.cameraMoves++; }
   }
   class Polyline { constructor(options) { this.map = options.map; } setMap(value) { this.map = value; } }
   class PinElement { constructor(options) { this.options = options; } }
@@ -30,7 +33,7 @@ function harness() {
     maps: { Map: FakeMap, Polyline, MapTypeId: {}, RenderingType: { VECTOR: 'vector' } },
     marker: { PinElement, AdvancedMarkerElement },
     core: { ColorScheme: { LIGHT: 'light', DARK: 'dark' }, ControlPosition: {} },
-    routes: { Route: { computeRoutes: async () => { routeRequests++; return { routes: [{ distanceMeters: 1, durationMillis: 1000, warnings: [], createPolylines: () => [new Polyline({})], viewport: null }] }; } } },
+    routes: { Route: { computeRoutes: async () => { routeRequests++; return { routes: [{ distanceMeters: 1, durationMillis: 1000, warnings: [], createPolylines: () => [new Polyline({})], viewport: {route: true} }] }; } } },
   };
   const google = { maps: {
     importLibrary: async name => libraries[name],
@@ -59,6 +62,16 @@ const live = (age, measured, extra = {}) => ({
     { id: 'AGP_REVIEWED', title: `Reviewed · Heartbeat age: ${age} sec ago · Measured: ${measured}`, position: { latitude: 15.9756, longitude: 120.5712 }, color: '#f97316', glyph: 'W', selected: true },
   ],
   ...extra,
+});
+
+test('selected shelter fits the whole route, including the resident origin', async () => {
+  const h = harness();
+  await h.window.agapayRender(live(1, 'T1', {route: {
+    id: 'shelter-route', origin: {latitude: 15.97, longitude: 120.56},
+    destination: {latitude: 15.98, longitude: 120.57}, travelMode: 'WALKING',
+  }}));
+  assert.equal(h.maps[0].bounds.route, true, 'route bounds take priority over selected-marker close-up');
+  assert.equal(h.routes(), 1);
 });
 
 test('label-only live refreshes keep a ready map visible, in place, without moving the camera', async () => {

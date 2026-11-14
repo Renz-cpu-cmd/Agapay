@@ -394,7 +394,7 @@ void main() {
         expect(find.text('Latest depth: 102.3 cm'), findsOneWidget);
       }
       if (state == 'history') {
-        expect(find.text('EVACUATE · Peak tier'), findsOneWidget);
+        expect(find.text('EVACUATE · Past peak'), findsOneWidget);
         expect(find.text('Recovery depth: 35.2 cm'), findsOneWidget);
         expect(find.text('Trigger depth: 105.0 cm'), findsOneWidget);
       }

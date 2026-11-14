@@ -221,7 +221,10 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
       expect(paths.length, reads + 1);
-      expect(find.textContaining('LAST KNOWN OWNERSHIP'), findsOneWidget);
+      expect(
+        find.textContaining('Last known · assignment unconfirmed'),
+        findsOneWidget,
+      );
       resumedResponse.complete(
         http.Response(
           '{"mode":"drill","operational_enabled":false,"started":true,"phase":"ASSIGNED","events":[]}',
@@ -250,13 +253,15 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Test Deployed Station'), findsOneWidget);
-      expect(find.text('Coordinates unavailable · no map pin'), findsOneWidget);
+      expect(find.text('Test Deployed Station'), findsNWidgets(2));
+      expect(find.text('Location unavailable'), findsOneWidget);
       expect(find.byType(AgapayGoogleMap), findsNothing);
       await tester.ensureVisible(
-        find.widgetWithText(TextButton, 'STATION_001'),
+        find.byKey(const ValueKey('station-selector-STATION_001')),
       );
-      await tester.tap(find.widgetWithText(TextButton, 'STATION_001'));
+      await tester.tap(
+        find.byKey(const ValueKey('station-selector-STATION_001')),
+      );
       expect(app.monitoring.primary!.id, 'STATION_001');
       await tester.pumpWidget(const SizedBox.shrink());
       app.dispose();
@@ -412,7 +417,7 @@ void main() {
         await tester.tap(find.text('TEST REQUEST #1'));
         await tester.pumpAndSettle();
         expect(
-          find.text('Live updates off; request location retained'),
+          find.text('Off · request location retained'),
           findsOneWidget,
         );
         app.auth.onExpired?.call();
@@ -460,8 +465,12 @@ void main() {
         maps.resources.totals['shelter'] = 2;
         maps.navigate(AppTab.map, evacuation: true);
         await tester.pumpAndSettle();
-        expect(find.textContaining('current space unknown'), findsWidgets);
-        expect(find.byType(AgapayGoogleMap), findsNothing);
+        await tester.tap(
+          find.byKey(const ValueKey('shelter-choice-TEST_SHELTER')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('5/20'), findsWidgets);
+        expect(find.byType(AgapayGoogleMap), findsOneWidget);
         await capture('shelters');
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());

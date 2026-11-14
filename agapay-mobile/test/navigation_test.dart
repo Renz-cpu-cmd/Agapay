@@ -100,7 +100,7 @@ void main() {
       await tapText(tester, 'LOG IN');
       await tester.pumpAndSettle();
       await capture(tester, 'home');
-      await tester.ensureVisible(find.text('WATER-DEPTH FORECAST'));
+      await tester.ensureVisible(find.text('Forecast'));
       await tester.pumpAndSettle();
       await capture(tester, 'home_forecast');
       expect(find.text('95.8'), findsWidgets);
@@ -116,26 +116,25 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 1));
       await capture(tester, 'home_evacuate');
-      await tapText(tester, 'VIEW ALERT DETAILS');
+      await tapText(tester, 'Details');
       await capture(tester, 'alert_details');
-      expect(find.text('Sensor episode'), findsOneWidget);
-      await tapText(tester, 'NAVIGATE TO SHELTER');
+      expect(find.textContaining('Active alert:'), findsOneWidget);
+      await tapText(tester, 'Shelters');
       await capture(tester, 'evacuation_map');
-      expect(
-        find.text('Shelter inventory & reported road restrictions'),
-        findsOneWidget,
-      );
+      expect(find.text('Shelters').last, findsOneWidget);
       expect(find.text('UCU Gym'), findsNothing);
       expect(
-        find.textContaining('No authority-maintained shelter'),
+        find.byKey(const ValueKey('shelter-choice-UCNHS')),
         findsOneWidget,
       );
 
-      await tapText(tester, 'Monitoring Stations');
+      await tapText(tester, 'Stations');
       await tester.ensureVisible(
-        find.widgetWithText(TextButton, 'STATION_001'),
+        find.byKey(const ValueKey('station-selector-STATION_001')),
       );
-      await tester.tap(find.widgetWithText(TextButton, 'STATION_001'));
+      await tester.tap(
+        find.byKey(const ValueKey('station-selector-STATION_001')),
+      );
       await tester.pump(const Duration(milliseconds: 400));
       await capture(tester, 'map_station');
       expect(find.text('95.8 cm'), findsOneWidget);
@@ -155,9 +154,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('1 active sensor alerts'), findsOneWidget);
 
-      await tapText(tester, 'Episode history');
+      await tapText(tester, 'History');
       await capture(tester, 'community_alert_history');
-      expect(find.text('EVACUATE · Peak tier'), findsOneWidget);
+      expect(find.text('EVACUATE · Past peak'), findsOneWidget);
       expect(find.text('Recovery depth: 35.2 cm'), findsOneWidget);
 
       await tab(tester, 'SOS');
@@ -183,9 +182,7 @@ void main() {
       await capture(tester, 'sos_received');
       expect(find.text('REQUEST RECEIVED'), findsOneWidget);
       expect(
-        find.text(
-          'Server receipt confirmed. This does not confirm that a person has reviewed it or that a responder was sent.',
-        ),
+        find.text('Received by AGAPAY · dispatch unconfirmed'),
         findsOneWidget,
       );
       await tapText(tester, 'BACK TO SOS HISTORY');
@@ -198,10 +195,7 @@ void main() {
       await tester.pump();
       expect(controller.notifications, isFalse);
       expect(controller.language, 'English');
-      expect(
-        find.textContaining('Filipino translation unavailable'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('English only'), findsOneWidget);
       await tapText(tester, 'LOG OUT');
       await tester.pumpAndSettle();
       expect(find.text('Welcome back'), findsOneWidget);

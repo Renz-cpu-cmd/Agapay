@@ -22,7 +22,10 @@ test('embedded map uses default tiles, recreates on theme changes, and keeps cam
     getTilt() { return this.camera.tilt; }
     getHeading() { return this.camera.heading; }
     getMapTypeId() { return 'roadmap'; }
-    moveCamera(camera) { this.camera = camera; }
+    moveCamera(camera) {
+      assert.ok(Object.keys(camera).every(key => ['center', 'zoom', 'tilt', 'heading'].includes(key)), 'moveCamera accepts CameraOptions only');
+      this.camera = camera;
+    }
   }
   class PinElement { constructor(options) { this.options = options; this.classList = { add() {} }; } }
   class AdvancedMarkerElement {

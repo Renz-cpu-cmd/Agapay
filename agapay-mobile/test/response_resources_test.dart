@@ -190,20 +190,28 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 30));
-      app.resources.items['shelter'] = [ResponseResource.fromJson(resource())];
+      final current = resource();
+      (current['data'] as Map)['capacity_observed_at'] = DateTime.now()
+          .toUtc()
+          .toIso8601String();
+      app.resources.items['shelter'] = [ResponseResource.fromJson(current)];
       app.resources.cached['shelter'] = false;
       app.resources.checkedAt['shelter'] = DateTime.now();
       app.resources.errors.remove('shelter');
       app.resources.notifyListeners();
       await tester.pump();
+      await tester.tap(
+        find.byKey(const ValueKey('shelter-choice-TEST_SHELTER')),
+      );
+      await tester.pump();
       expect(find.textContaining('Synthetic entrance address'), findsOneWidget);
       expect(find.textContaining('TEST-ONLY-CONTACT'), findsOneWidget);
       expect(
-        find.textContaining('do not establish flood-safe'),
+        find.textContaining('road conditions unconfirmed'),
         findsOneWidget,
       );
       expect(find.textContaining('UCU Gym'), findsNothing);
-      expect(find.textContaining('current space unknown'), findsOneWidget);
+      expect(find.text('5/20'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       app.dispose();
@@ -212,7 +220,7 @@ void main() {
   );
 
   testWidgets(
-    'unverified content is withheld and expired verified content stays explicitly historical',
+    'unverified content is Details unavailable and expired verified content stays explicitly historical',
     (tester) async {
       Future<void> mount(ResponseResource r) async {
         await tester.pumpWidget(
@@ -231,7 +239,7 @@ void main() {
         ResponseResource.fromJson(resource(verification: 'unverified')),
       );
       expect(find.textContaining('TEST-ONLY-CONTACT'), findsNothing);
-      expect(find.textContaining('withheld'), findsOneWidget);
+      expect(find.textContaining('Details unavailable'), findsOneWidget);
       await mount(
         ResponseResource.fromJson(
           resource(
@@ -239,14 +247,8 @@ void main() {
           ),
         ),
       );
-      expect(
-        find.textContaining('LAST KNOWN / CURRENT STATUS UNCONFIRMED'),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining('Previously reviewed instructions'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Last known'), findsWidgets);
+      expect(find.textContaining('Last known:'), findsOneWidget);
       expect(find.textContaining('TEST-ONLY-CONTACT'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
@@ -283,10 +285,7 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(
-        find.text('OFFLINE READER · LAST KNOWN · NOT LIVE'),
-        findsOneWidget,
-      );
+      expect(find.text('Offline · saved view'), findsOneWidget);
       expect(find.text('QUEUED ON DEVICE · NOT SENT'), findsOneWidget);
       expect(
         find.textContaining('Last confirmed server receipt'),
@@ -337,19 +336,19 @@ void main() {
         ),
       );
       await tester.pump();
-      app.resources.items['shelter'] = [ResponseResource.fromJson(resource())];
+      final current = resource();
+      (current['data'] as Map)['capacity_observed_at'] = DateTime.now()
+          .toUtc()
+          .toIso8601String();
+      app.resources.items['shelter'] = [ResponseResource.fromJson(current)];
       app.resources.cached['shelter'] = false;
       app.resources.checkedAt['shelter'] = DateTime.now();
       app.resources.errors.remove('shelter');
       app.resources.notifyListeners();
       await tester.pump();
-      await tester.ensureVisible(find.text('Select this shelter on map'));
-      await tester.tap(find.text('Select this shelter on map'));
-      await tester.pump();
-      await tester.ensureVisible(
-        find.text('Use GPS for generic walking directions'),
+      await tester.tap(
+        find.byKey(const ValueKey('shelter-choice-TEST_SHELTER')),
       );
-      await tester.tap(find.text('Use GPS for generic walking directions'));
       await tester.pump();
       if (scenario == 'route failure') {
         final map = tester.widget<AgapayGoogleMap>(
@@ -360,13 +359,10 @@ void main() {
           AgapayGoogleMapRouteUpdate(id: map.route!.id, status: 'error'),
         );
         await tester.pump();
-        expect(
-          find.textContaining('Route unavailable. The text instructions'),
-          findsOneWidget,
-        );
+        expect(find.textContaining('Route unavailable.'), findsOneWidget);
       } else {
         expect(
-          find.textContaining('GPS unavailable. Use the shelter address'),
+          find.textContaining('Location unavailable. Use the shelter address'),
           findsOneWidget,
         );
       }

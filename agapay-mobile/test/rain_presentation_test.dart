@@ -24,51 +24,125 @@ Map<String, dynamic> product({
   'quality': quality,
   'coverage_complete': complete,
   'source': 'physical_rain_gauge',
-  'coverage': complete ? 'complete' : 'missing or uncertain coverage; received tips only',
+  'coverage': complete
+      ? 'complete'
+      : 'missing or uncertain coverage; received tips only',
   'calibration_version': calibration,
   'mm_per_tip': mmPerTip,
 };
 
-Map<String, dynamic> config(String status, {String? configHash = hash, String match = 'matched'}) => {
-  'status': match,
-  'validation_status': status,
-  'config_hash': configHash,
-};
+Map<String, dynamic> config(
+  String status, {
+  String? configHash = hash,
+  String match = 'matched',
+}) => {'status': match, 'validation_status': status, 'config_hash': configHash};
 
 void main() {
   // Owner decision (2026-11-13): no qualifier labels on the rain card. The gauge's
   // manufacturer rating (0.7 mm/tip) is shown as the conversion. The internal `calibrated`
   // flag still follows the measured-water rule but no longer changes the wording.
   group('rain presentation rules', () {
-    test('prototype: plain rainfall card with tips, coverage and conversion', () {
-      final r = RainPresentation.from(product(), config('prototype'));
-      expect((r.title, r.badge, r.amountSuffix, r.origin), ('RAINFALL', null, 'mm', null));
-      expect(r.tips, '50 recorded tips');
-      expect(r.coverage, 'Partial coverage');
-      expect(r.calibration, 'Conversion: 0.7 mm/tip.');
-      expect(r.caveat, 'Conversion: 0.7 mm/tip.');
-      expect(r.calibrated, isFalse);
-      for (final text in [r.title, r.amountSuffix, r.calibration, r.caveat]) {
-        expect(text, isNot(matches(RegExp('calibrat|prototype|bench|unvalidated|equivalent|re-checked', caseSensitive: false))));
-      }
-    });
+    test(
+      'prototype: plain rainfall card with tips, coverage and conversion',
+      () {
+        final r = RainPresentation.from(product(), config('prototype'));
+        expect(
+          (r.title, r.badge, r.amountSuffix, r.origin),
+          ('RAINFALL', null, 'mm', null),
+        );
+        expect(r.tips, '50 recorded tips');
+        expect(r.coverage, 'Partial coverage');
+        expect(r.calibration, 'Conversion: 0.7 mm/tip.');
+        expect(r.caveat, 'Conversion: 0.7 mm/tip.');
+        expect(r.calibrated, isFalse);
+        for (final text in [r.title, r.amountSuffix, r.calibration, r.caveat]) {
+          expect(
+            text,
+            isNot(
+              matches(
+                RegExp(
+                  'calibrat|prototype|bench|unvalidated|equivalent|re-checked',
+                  caseSensitive: false,
+                ),
+              ),
+            ),
+          );
+        }
+      },
+    );
 
     test('calibrated flag still requires measured-water validation', () {
-      expect(RainPresentation.from(product(), config('field_reviewed')).calibrated, isFalse);
-      expect(RainPresentation.from(product(), config('field_reviewed'), physicalValidation: 'pending').calibrated, isFalse);
-      final r = RainPresentation.from(product(complete: true, quality: 'complete'), config('field_reviewed'), physicalValidation: 'validated');
+      expect(
+        RainPresentation.from(product(), config('field_reviewed')).calibrated,
+        isFalse,
+      );
+      expect(
+        RainPresentation.from(
+          product(),
+          config('field_reviewed'),
+          physicalValidation: 'pending',
+        ).calibrated,
+        isFalse,
+      );
+      final r = RainPresentation.from(
+        product(complete: true, quality: 'complete'),
+        config('field_reviewed'),
+        physicalValidation: 'validated',
+      );
       expect(r.calibrated, isTrue);
-      expect((r.title, r.badge, r.amountSuffix, r.calibration), ('RAINFALL', null, 'mm', 'Conversion: 0.7 mm/tip.'));
+      expect(
+        (r.title, r.badge, r.amountSuffix, r.calibration),
+        ('RAINFALL', null, 'mm', 'Conversion: 0.7 mm/tip.'),
+      );
       expect(r.coverage, 'Complete coverage');
-      expect(RainPresentation.from(product(), config('prototype'), physicalValidation: 'validated').calibrated, isFalse);
-      expect(RainPresentation.from(product(calibration: 'other-hash'), config('field_reviewed'), physicalValidation: 'validated').calibrated, isFalse);
-      expect(RainPresentation.from(product(), config('field_reviewed', match: 'mismatch'), physicalValidation: 'validated').calibrated, isFalse);
-      expect(RainPresentation.from(product(calibration: null), config('field_reviewed')).calibrated, isFalse);
-      expect(RainPresentation.from(product(), config('field_reviewed', configHash: null)).calibrated, isFalse);
+      expect(
+        RainPresentation.from(
+          product(),
+          config('prototype'),
+          physicalValidation: 'validated',
+        ).calibrated,
+        isFalse,
+      );
+      expect(
+        RainPresentation.from(
+          product(calibration: 'other-hash'),
+          config('field_reviewed'),
+          physicalValidation: 'validated',
+        ).calibrated,
+        isFalse,
+      );
+      expect(
+        RainPresentation.from(
+          product(),
+          config('field_reviewed', match: 'mismatch'),
+          physicalValidation: 'validated',
+        ).calibrated,
+        isFalse,
+      );
+      expect(
+        RainPresentation.from(
+          product(calibration: null),
+          config('field_reviewed'),
+        ).calibrated,
+        isFalse,
+      );
+      expect(
+        RainPresentation.from(
+          product(),
+          config('field_reviewed', configHash: null),
+        ).calibrated,
+        isFalse,
+      );
     });
 
     test('complete flag with partial quality is still partial', () {
-      expect(RainPresentation.from(product(complete: true), config('prototype')).coverage, 'Partial coverage');
+      expect(
+        RainPresentation.from(
+          product(complete: true),
+          config('prototype'),
+        ).coverage,
+        'Partial coverage',
+      );
     });
 
     test('missing configuration or product never invents a figure', () {
@@ -84,56 +158,62 @@ void main() {
 
   for (final theme in [AppTheme.light, AppTheme.dark]) {
     for (final fresh in [true, false]) {
-      testWidgets('${theme.brightness.name} ${fresh ? 'fresh' : 'stale'}: rain card at 320px, 2x text', (tester) async {
-        tester.view.physicalSize = const Size(320, 9000);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        final now = DateTime.now().toUtc();
-        final app = fixtureController(observationClock: () => now);
-        await app.login('resident@example.com', 'password123');
-        app.monitoring.snapshot = MonitoringSnapshot.fromJson(snapshot(now, [
-          {
-            ...freshStation(now),
-            'configuration': config('prototype'),
-            'latest_rainfall_mm': 35.0,
-            'rainfall_fresh': fresh,
-            'rainfall_observed_at': now.toIso8601String(),
-            'rainfall_age_seconds': fresh ? 2 : 7200,
-            'rainfall_product': product(),
-          },
-        ]));
-        app.monitoring.error = null;
-        await tester.pumpWidget(AppScope(
-          controller: app,
-          child: MaterialApp(
-            theme: theme,
-            builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(2)),
-              child: child!,
+      testWidgets(
+        '${theme.brightness.name} ${fresh ? 'fresh' : 'stale'}: rain card at 320px, 2x text',
+        (tester) async {
+          tester.view.physicalSize = const Size(320, 9000);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          final now = DateTime.now().toUtc();
+          final app = fixtureController(observationClock: () => now);
+          await app.login('resident@example.com', 'password123');
+          app.monitoring.snapshot = MonitoringSnapshot.fromJson(
+            snapshot(now, [
+              {
+                ...freshStation(now),
+                'configuration': config('prototype'),
+                'latest_rainfall_mm': 35.0,
+                'rainfall_fresh': fresh,
+                'rainfall_observed_at': now.toIso8601String(),
+                'rainfall_age_seconds': fresh ? 2 : 7200,
+                'rainfall_product': product(),
+              },
+            ]),
+          );
+          app.monitoring.error = null;
+          await tester.pumpWidget(
+            AppScope(
+              controller: app,
+              child: MaterialApp(
+                theme: theme,
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(
+                    context,
+                  ).copyWith(textScaler: const TextScaler.linear(2)),
+                  child: child!,
+                ),
+                home: const Scaffold(body: HomeScreen()),
+              ),
             ),
-            home: const Scaffold(body: HomeScreen()),
-          ),
-        ));
-        await tester.pump();
-        expect(tester.takeException(), isNull);
-        expect(find.text('RAINFALL'), findsOneWidget);
-        expect(find.text('Prototype'), findsNothing);
-        expect(find.text('35.0 mm'), findsOneWidget);
-        expect(find.text('rainfall-equivalent'), findsNothing);
-        expect(
-          find.text(fresh ? '50 recorded tips · Partial coverage' : 'Last known / missing interval · Partial coverage'),
-          findsOneWidget,
-        );
-        expect(
-          find.text('Conversion: 0.7 mm/tip.'),
-          findsOneWidget,
-        );
-        expect(find.text('Observed interval · journal'), findsNothing);
-        await tester.pumpWidget(const SizedBox.shrink());
-        app.dispose();
-        await tester.pump();
-      });
+          );
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          expect(find.text('RAINFALL'), findsOneWidget);
+          expect(find.text('Prototype'), findsNothing);
+          expect(find.text('35.0 mm'), findsOneWidget);
+          expect(find.text('rainfall-equivalent'), findsNothing);
+          expect(
+            find.text(fresh ? 'Latest interval' : 'Last known'),
+            findsOneWidget,
+          );
+          expect(find.text('Conversion: 0.7 mm/tip.'), findsNothing);
+          expect(find.text('Observed interval · journal'), findsNothing);
+          await tester.pumpWidget(const SizedBox.shrink());
+          app.dispose();
+          await tester.pump();
+        },
+      );
     }
   }
 }

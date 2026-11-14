@@ -2,7 +2,7 @@ import 'dart:math';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'device_secure_storage.dart';
 import 'push_messaging.dart';
 import 'notification_receipts.dart';
 import 'auth_api.dart';
@@ -25,7 +25,7 @@ abstract interface class PushLocalStore {
 
 class SecurePushStore implements PushLocalStore {
   const SecurePushStore();
-  static const _storage = FlutterSecureStorage();
+  static const _storage = deviceSecureStorage;
   @override
   Future<String?> read(String key) => _storage.read(key: key);
   @override

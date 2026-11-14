@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import '../../widgets/common/monitoring_status.dart';
 import '../../widgets/common/resident_decisions.dart';
 import '../../core/ui.dart';
 import '../../models/monitoring.dart';
@@ -19,7 +18,9 @@ class MapScreen extends StatefulWidget {
 /// warning. Uses the shared fail-closed MonitoringStation.operationallyVerified.
 const unverifiedMarkerColor = Color(0xff94a3b8);
 bool _unverified(StationFreshnessView v) =>
-    showStationVerificationNotices && v.depth.value != null && !v.station.operationallyVerified;
+    showStationVerificationNotices &&
+    v.depth.value != null &&
+    !v.station.operationallyVerified;
 
 class _MapScreenState extends State<MapScreen> {
   bool _showMap = true;
@@ -39,14 +40,16 @@ class _MapScreenState extends State<MapScreen> {
     final app = AppScope.of(context), monitoring = app.monitoring;
     final views = monitoring.views;
     // R1: only validated registry positions are mapped; nothing is substituted.
-    final mapped = views.where((v) => v.station.mapCoordinates != null).toList();
+    final mapped = views
+        .where((v) => v.station.mapCoordinates != null)
+        .toList();
     final selected = monitoring.primaryView;
     final center =
         mapped.where((v) => v.station.id == selected?.station.id).firstOrNull ??
         mapped.firstOrNull;
     return PageContent(
       children: [
-        PageHeading('Map', 'Evacuation & Station Map'),
+        PageHeading('Map', 'Stations & shelters'),
         Panel(
           padding: 4,
           radius: 12,
@@ -54,7 +57,7 @@ class _MapScreenState extends State<MapScreen> {
             children: [
               Expanded(
                 child: SelectionButton(
-                  'Monitoring Stations',
+                  'Stations',
                   outlined: false,
                   selected: !app.evacuationMap,
                   onPressed: () => app.navigate(AppTab.map, evacuation: false),
@@ -63,7 +66,7 @@ class _MapScreenState extends State<MapScreen> {
               const SizedBox(width: 4),
               Expanded(
                 child: SelectionButton(
-                  'Evacuation Route',
+                  'Shelters',
                   outlined: false,
                   selected: app.evacuationMap,
                   onPressed: () => app.navigate(AppTab.map, evacuation: true),
@@ -76,15 +79,10 @@ class _MapScreenState extends State<MapScreen> {
         if (app.evacuationMap)
           const ShelterExplorer()
         else ...[
-          if (monitoring.loading) const Text('Checking station observations…'),
+          if (monitoring.loading) const Text('Updating…'),
           if (monitoring.error != null)
-            const Text(
-              'Station feed unavailable. Retained measurements keep their original age; current conditions are unconfirmed.',
-            ),
-          if (views.isEmpty)
-            const Text(
-              'No monitoring stations are available. No sample pin or reading is substituted.',
-            ),
+            const Text('Updates unavailable · last known readings'),
+          if (views.isEmpty) const Text('No stations available.'),
           if (center != null) ...[
             if (_showMap)
               ClipRRect(
@@ -101,7 +99,7 @@ class _MapScreenState extends State<MapScreen> {
                         AgapayGoogleMapMarker(
                           id: v.station.id,
                           title:
-                              '${v.station.name} · ${_unverified(v) ? '$unverifiedStationTitle · ' : ''}${stationStatusDescription(v)}',
+                              '${v.station.name} · ${v.depth.fresh ? v.station.observationLevel.label : 'Last known'}',
                           position: AgapayMapCoordinate(
                             v.station.mapCoordinates!.latitude,
                             v.station.mapCoordinates!.longitude,
@@ -131,14 +129,12 @@ class _MapScreenState extends State<MapScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
-                  '${center.station.locationLabel}: the grey circle marks the area; the pin is not the exact installation point.',
+                  'Approximate location · shaded area',
                   style: TextStyle(color: context.colors.muted),
                 ),
               ),
           ] else
-            const Text(
-              'No station coordinates are available. The text list works without Maps.',
-            ),
+            const Text('Station locations unavailable.'),
           if (views.isNotEmpty) ...[
             const SizedBox(height: 8),
             Panel(
@@ -152,6 +148,7 @@ class _MapScreenState extends State<MapScreen> {
                     SizedBox(
                       width: views.length == 1 ? double.infinity : null,
                       child: TextButton(
+                        key: ValueKey('station-selector-${view.station.id}'),
                         onPressed: () => app.selectStation(view.station.id),
                         style: TextButton.styleFrom(
                           foregroundColor:
@@ -163,7 +160,7 @@ class _MapScreenState extends State<MapScreen> {
                               ? context.colors.border
                               : Colors.transparent,
                         ),
-                        child: Text(view.station.id),
+                        child: Text(view.station.name),
                       ),
                     ),
                 ],
@@ -217,31 +214,27 @@ class _MapScreenState extends State<MapScreen> {
                         ),
                       ],
                     ),
-                    if (showStationVerificationNotices) Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Dot(
-                          context.colors.resolve(unverifiedMarkerColor),
-                          size: 8,
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: tx(
-                            'Unverified station · not a warning',
-                            size: 11,
-                            color: context.colors.muted,
+                    if (showStationVerificationNotices)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Dot(
+                            context.colors.resolve(unverifiedMarkerColor),
+                            size: 8,
                           ),
-                        ),
-                      ],
-                    ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: tx(
+                              'Unverified station · not a warning',
+                              size: 11,
+                              color: context.colors.muted,
+                            ),
+                          ),
+                        ],
+                      ),
                   ],
                 ),
                 const SizedBox(height: 8),
-                tx(
-                  'Colors show the observation tier. Connection and measurement quality are listed separately.',
-                  size: 10,
-                  color: context.colors.muted,
-                ),
               ],
             ),
           ),
@@ -255,8 +248,6 @@ class _MapScreenState extends State<MapScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    caption(view.station.id),
-                    const SizedBox(height: 6),
                     tx(view.station.name, size: 16, weight: 700),
                     if (_unverified(view)) ...[
                       const SizedBox(height: 10),
@@ -277,37 +268,33 @@ class _MapScreenState extends State<MapScreen> {
                           : '${view.depth.value!.toStringAsFixed(1)} cm',
                     ),
                     _MapFact(
-                      'Observation tier',
+                      'Status',
                       // Stale data never shows a current tier; unverified data is a
                       // recorded measurement, not an operational warning.
                       !view.depth.fresh
-                          ? 'UNKNOWN · reading not current'
+                          ? 'Last known'
                           : _unverified(view)
-                          ? 'Recorded ${view.station.observationLevel.label} reading · unverified'
+                          ? 'Unconfirmed'
                           : view.station.observationLevel.label,
                     ),
                     _MapFact('Connection', view.heartbeat.status.toUpperCase()),
-                    _MapFact('Source', view.sourceLabel),
                     tx(
-                      'Depth: ${view.depth.status} · ${MonitoringController.ageLabel(view.depth.ageSeconds)} · quality ${view.depth.quality}',
-                      size: 10,
+                      'Updated ${MonitoringController.ageLabel(view.depth.ageSeconds)}',
+                      size: 12,
                       color: context.colors.muted,
                     ),
-                    tx(
-                      'Heartbeat: ${view.heartbeat.status} · rain: ${view.rain.status} · episode: ${view.station.activeHazardTier ?? 'None recorded'}',
-                      size: 10,
-                      color: context.colors.muted,
-                    ),
-                    ExpansionTile(
-                      key: PageStorageKey(
-                        'map-source-${app.user?.id}-${view.station.id}',
+                    if (view.station.mapCoordinates == null)
+                      tx(
+                        'Location unavailable',
+                        size: 12,
+                        color: context.colors.muted,
+                      )
+                    else if (view.station.locationApproximate)
+                      tx(
+                        'Approximate location',
+                        size: 12,
+                        color: context.colors.muted,
                       ),
-                      title: const Text('Source and measurement details'),
-                      children: [MonitoringStatus(view: view)],
-                    ),
-                    view.station.mapCoordinates != null
-                        ? _MapFact('Location', view.station.locationLabel)
-                        : Text(view.station.locationLabel),
                   ],
                 ),
               ),
@@ -380,7 +367,9 @@ AgapayGoogleMapPolyline _precisionRing(MonitoringStation station) {
   const metresPerDegree = 111320.0;
   final latRadius = metres / metresPerDegree;
   final lonRadius =
-      metres / (metresPerDegree * math.cos(c.latitude * math.pi / 180).abs().clamp(0.01, 1.0));
+      metres /
+      (metresPerDegree *
+          math.cos(c.latitude * math.pi / 180).abs().clamp(0.01, 1.0));
   return AgapayGoogleMapPolyline(
     id: 'precision-${station.id}',
     title: '${station.name} · ${station.locationLabel}',

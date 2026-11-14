@@ -66,11 +66,7 @@ class ExerciseTestAlertScreen extends StatelessWidget {
           ),
           gap,
         ],
-        tx(
-          'Test alerts are not saved in community alert history and do not start SOS or emergency response.',
-          size: 11,
-          color: context.colors.muted,
-        ),
+        tx('Test alert · no dispatch', size: 11, color: context.colors.muted),
         gap,
         ActionButton('CLOSE TEST ALERT', onPressed: app.closeDetails),
       ],

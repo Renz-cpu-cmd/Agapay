@@ -132,12 +132,9 @@ class _SosResponseActivityState extends State<SosResponseActivity>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          tx('Recorded response drill', size: 16, weight: 700),
+          tx('Practice response', size: 16, weight: 700),
           gap,
-          tx(
-            'Exercise only. Acknowledgement confirms review, not that a responder was sent.',
-            size: 12,
-          ),
+          tx('Test · no dispatch', size: 12),
           if (_data != null) ...[
             gap,
             Text(
@@ -146,19 +143,27 @@ class _SosResponseActivityState extends State<SosResponseActivity>
                       _checkedAt == null ||
                       DateTime.now().difference(_checkedAt!) >
                           const Duration(seconds: 30)
-                  ? 'LAST KNOWN OWNERSHIP · current responsibility unconfirmed'
+                  ? 'Last known · assignment unconfirmed'
                   : 'Response activity checked ${sosTime(_checkedAt!)}',
             ),
             if (_data!['coordinator_name'] == null)
-              const Text(
-                'Request owner: no coordinator is recorded. Staff acknowledgement alone is not an assignment.',
-              ),
+              const Text('No coordinator assigned.'),
             tx(
               _data!['started'] == true
                   ? 'Recorded stage: ${_data!['phase']}'
-                  : 'No response drill has been started.',
+                  : 'Not started',
               weight: 700,
             ),
+            if (_data!['started'] == true)
+              Text(switch (_data!['phase']) {
+                'UNASSIGNED' => 'Waiting for admin',
+                'ASSIGNED' => 'Waiting for officer confirmation',
+                'ACCEPTED' => 'Officer confirmed · test',
+                'EN_ROUTE' => 'Officer on the way · test',
+                'ARRIVED' => 'Officer arrived · test',
+                'CLOSED' => 'Response closed · test',
+                _ => 'Response unconfirmed',
+              }),
             if (_data!['coordinator_name'] != null)
               tx('Coordinator: ${_data!['coordinator_name']}', size: 12),
             if (_data!['responder_name'] != null)
@@ -204,14 +209,11 @@ class _SosResponseActivityState extends State<SosResponseActivity>
                 child: const Text('Earlier recorded actions'),
               ),
           ],
-          if (_data == null)
-            const Text(
-              'Request owner and assignment are unconfirmed until recorded response activity is available.',
-            ),
+          if (_data == null) const Text('Assignment unconfirmed.'),
           if (_error != null) tx(_error!, color: context.colors.red, size: 12),
           TextButton(
             onPressed: () => unawaited(_load()),
-            child: const Text('Refresh recorded response'),
+            child: const Text('Refresh'),
           ),
         ],
       ),

@@ -6,7 +6,6 @@ import 'package:agapay_mobile/services/auth_api.dart';
 import 'package:agapay_mobile/screens/home/home_screen.dart';
 import 'package:agapay_mobile/screens/map/map_screen.dart';
 import 'package:agapay_mobile/screens/alerts/alert_details_screen.dart';
-import 'package:agapay_mobile/widgets/common/forecast_panel.dart';
 import 'package:agapay_mobile/core/ui.dart';
 import 'package:agapay_mobile/widgets/maps/agapay_google_map.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -150,12 +149,10 @@ void main() {
         snapshot(at, [freshStation(at), freshStation(at, id: 'STATION_002')]),
       );
       app.monitoring.error = 'Synthetic disconnected feed';
-      final texts = <String>[];
       for (final screen in [
         const HomeScreen(),
         const MapScreen(),
         const AlertDetailsScreen(),
-        const SingleChildScrollView(child: ForecastPanel()),
       ]) {
         await tester.pumpWidget(
           AppScope(
@@ -167,32 +164,10 @@ void main() {
           ),
         );
         await tester.pump();
-        if (screen is HomeScreen) {
-          final details = find.text('Measurement source and station details');
-          await tester.ensureVisible(details);
-          await tester.tap(details);
-          await tester.pumpAndSettle();
-        }
-        if (screen is MapScreen) {
-          final details = find.text('Source and measurement details').first;
-          await tester.ensureVisible(details);
-          await tester.tap(details);
-          await tester.pumpAndSettle();
-        }
-        if (screen is AlertDetailsScreen) {
-          final details = find.text('Source and measurement details');
-          await tester.ensureVisible(details);
-          await tester.tap(details);
-          await tester.pumpAndSettle();
-        }
-        final statuses = tester
-            .widgetList<Text>(
-              find.byKey(const ValueKey('shared-monitoring-status')),
-            )
-            .map((w) => w.data!)
-            .toList();
-        expect(statuses, isNotEmpty);
-        texts.add(statuses.first);
+        expect(find.textContaining('Last known'), findsWidgets);
+        expect(find.text('Source and measurement details'), findsNothing);
+        expect(app.monitoring.primaryView!.depth.fresh, isFalse);
+        expect(app.monitoring.primaryView!.depth.value, isNotNull);
         if (screen is MapScreen) {
           await tester.pumpAndSettle();
           final map = tester.widget<AgapayGoogleMap>(
@@ -204,22 +179,10 @@ void main() {
           );
         }
       }
-      expect(texts.toSet().length, 1);
-      expect(texts.first, contains('Water depth: Last known'));
-      expect(texts.first, contains('Latest sample validity: valid'));
-      expect(texts.first, contains('Connectivity: unconfirmed'));
       app.selectStation('STATION_002');
       await tester.pump();
       expect(app.monitoring.primaryView!.station.id, 'STATION_002');
       expect(app.forecasts.stationId, 'STATION_002');
-      expect(
-        tester
-            .widget<Text>(
-              find.byKey(const ValueKey('shared-monitoring-status')).first,
-            )
-            .data,
-        contains('STATION_002'),
-      );
       await tester.pumpWidget(const SizedBox.shrink());
       app.dispose();
       await tester.pump();

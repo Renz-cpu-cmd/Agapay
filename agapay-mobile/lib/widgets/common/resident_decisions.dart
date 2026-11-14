@@ -61,9 +61,6 @@ class ResidentAreaPanel extends StatelessWidget {
               onPressed: prefs.busy ? null : prefs.refresh,
               child: const Text('Refresh area choices'),
             ),
-          const Text(
-            'Area filters advisories. Your sensor station and push subscriptions are separate choices.',
-          ),
         ],
       ),
     );
@@ -85,15 +82,15 @@ class ResidentNextAction extends StatelessWidget {
     if (confirmed && effective.isNotEmpty) {
       instruction = compact
           ? 'Check the current area advisory and follow its issuer’s instructions.'
-          : 'Read the current area instructions below and check the issuer and expiry. If notices differ, confirm with the issuing authority.';
+          : 'Follow the latest area advisory.';
     } else if (app.preferences.residentAreaId == null) {
       instruction = compact
           ? 'Choose your area above to check local advisories.'
-          : 'Choose your area to check applicable advisories. Use a verified contact if you need local guidance.';
+          : 'Choose your area.';
     } else if (!confirmed || view == null || !view.depth.fresh) {
       instruction = compact
           ? 'Conditions are unconfirmed. Check authority updates or a verified contact.'
-          : 'Current conditions are unconfirmed. Check authority updates and verified contacts; a missing or old reading cannot establish safety.';
+          : 'Conditions unconfirmed. Check local advisories.';
     } else {
       instruction =
           view.station.alertLevel?.action ??
@@ -198,9 +195,7 @@ class ResidentHelpPanel extends StatelessWidget {
             header: true,
             child: tx('Help and contacts', size: 20, weight: 700),
           ),
-          const Text(
-            'SOS is a test workflow. It does not dispatch a responder. Use verified response contacts for real assistance.',
-          ),
+          const Text('Test SOS · no dispatch'),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -217,10 +212,7 @@ class ResidentHelpPanel extends StatelessWidget {
               ),
             ],
           ),
-          if (rows.isEmpty)
-            const Text(
-              'No verified contact reference is available for your selected area. No response coverage is confirmed.',
-            ),
+          if (rows.isEmpty) const Text('No contacts available.'),
           if (registry.errors['preparedness'] != null)
             Text(registry.errors['preparedness']!),
           for (final row in rows.take(3)) ...[

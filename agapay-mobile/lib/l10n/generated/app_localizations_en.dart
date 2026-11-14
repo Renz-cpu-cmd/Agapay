@@ -12,73 +12,60 @@ class AppLocalizationsEn extends AppLocalizations {
   String get operationalLanguage => 'English';
 
   @override
-  String get translationUnavailable =>
-      'Filipino translation unavailable. All operational and critical flows remain in English.';
+  String get translationUnavailable => 'English only';
 
   @override
-  String get residentArea => 'Resident area (verified ID)';
+  String get residentArea => 'Your area';
 
   @override
-  String get profileLocality => 'Profile locality (self-reported)';
+  String get profileLocality => 'Barangay';
 
   @override
   String get selectedStation => 'Selected station';
 
   @override
-  String get languageRequest =>
-      'Which language would help your community? This records a request; it does not change app language.';
+  String get languageRequest => 'Request a language';
 
   @override
-  String get unknownDescription =>
-      'Current hazard unknown. No valid measurement is available.';
+  String get unknownDescription => 'No current reading';
 
   @override
-  String get normalDescription =>
-      'Measured depth is below the advisory threshold. Local hazards may remain.';
+  String get normalDescription => 'Below advisory level';
 
   @override
-  String get advisoryDescription =>
-      'Measured depth crossed the advisory threshold. Monitor local updates.';
+  String get advisoryDescription => 'Advisory level reached';
 
   @override
-  String get warningDescription =>
-      'Measured depth crossed the warning threshold. Prepare and check local guidance.';
+  String get warningDescription => 'Warning level reached';
 
   @override
-  String get evacuateDescription =>
-      'Measured depth crossed the EVACUATE threshold. Follow official local authority instructions.';
+  String get evacuateDescription => 'Evacuation level reached';
 
   @override
-  String get unknownAction =>
-      'Check official local updates while monitoring is unavailable.';
+  String get unknownAction => 'Check local advisories.';
 
   @override
-  String get normalAction =>
-      'Keep monitoring local updates; a below-threshold reading does not rule out hazards.';
+  String get normalAction => 'Stay updated.';
 
   @override
-  String get advisoryAction =>
-      'Stay alert and monitor updates. Prepare emergency supplies.';
+  String get advisoryAction => 'Prepare emergency supplies.';
 
   @override
-  String get warningAction =>
-      'Prepare for possible evacuation. Move valuables to higher ground.';
+  String get warningAction => 'Prepare to evacuate.';
 
   @override
-  String get evacuateAction =>
-      'AGAPAY EVACUATE-level sensor alert. Prepare to evacuate and follow official local authority instructions. Confirm shelter activation and safe access.';
+  String get evacuateAction => 'Follow official evacuation instructions.';
 
   @override
-  String get practiceSos => 'SOS does not dispatch emergency responders.';
+  String get practiceSos => 'Test SOS · no dispatch';
 
   @override
   String get deliveryPolicy =>
-      'Off disables all AGAPAY sensor push, including critical and citywide. In-app notices remain visible. Messages already in flight may arrive.';
+      'Off stops new push alerts, including critical alerts.';
 
   @override
-  String get locationChoice => 'App location choice';
+  String get locationChoice => 'Location sharing';
 
   @override
-  String get locationPolicy =>
-      'Your app choice, operating-system permission and device location service are separate. Manual SOS location stays available.';
+  String get locationPolicy => 'Location sharing is optional.';
 }

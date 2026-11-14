@@ -129,12 +129,9 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.textContaining('Depth measured 1 hr ago'), findsWidgets);
-      expect(find.textContaining('Device heartbeat: online'), findsOneWidget);
-      expect(
-        find.textContaining('Sensor episode unresolved · EVACUATE'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('1 hr ago'), findsWidgets);
+      expect(find.textContaining('Online'), findsOneWidget);
+      expect(find.textContaining('Active alert: EVACUATE'), findsOneWidget);
       expect(find.text('Observed'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

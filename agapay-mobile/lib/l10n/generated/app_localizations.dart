@@ -103,19 +103,19 @@ abstract class AppLocalizations {
   /// No description provided for @translationUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'Filipino translation unavailable. All operational and critical flows remain in English.'**
+  /// **'English only'**
   String get translationUnavailable;
 
   /// No description provided for @residentArea.
   ///
   /// In en, this message translates to:
-  /// **'Resident area (verified ID)'**
+  /// **'Your area'**
   String get residentArea;
 
   /// No description provided for @profileLocality.
   ///
   /// In en, this message translates to:
-  /// **'Profile locality (self-reported)'**
+  /// **'Barangay'**
   String get profileLocality;
 
   /// No description provided for @selectedStation.
@@ -127,91 +127,91 @@ abstract class AppLocalizations {
   /// No description provided for @languageRequest.
   ///
   /// In en, this message translates to:
-  /// **'Which language would help your community? This records a request; it does not change app language.'**
+  /// **'Request a language'**
   String get languageRequest;
 
   /// No description provided for @unknownDescription.
   ///
   /// In en, this message translates to:
-  /// **'Current hazard unknown. No valid measurement is available.'**
+  /// **'No current reading'**
   String get unknownDescription;
 
   /// No description provided for @normalDescription.
   ///
   /// In en, this message translates to:
-  /// **'Measured depth is below the advisory threshold. Local hazards may remain.'**
+  /// **'Below advisory level'**
   String get normalDescription;
 
   /// No description provided for @advisoryDescription.
   ///
   /// In en, this message translates to:
-  /// **'Measured depth crossed the advisory threshold. Monitor local updates.'**
+  /// **'Advisory level reached'**
   String get advisoryDescription;
 
   /// No description provided for @warningDescription.
   ///
   /// In en, this message translates to:
-  /// **'Measured depth crossed the warning threshold. Prepare and check local guidance.'**
+  /// **'Warning level reached'**
   String get warningDescription;
 
   /// No description provided for @evacuateDescription.
   ///
   /// In en, this message translates to:
-  /// **'Measured depth crossed the EVACUATE threshold. Follow official local authority instructions.'**
+  /// **'Evacuation level reached'**
   String get evacuateDescription;
 
   /// No description provided for @unknownAction.
   ///
   /// In en, this message translates to:
-  /// **'Check official local updates while monitoring is unavailable.'**
+  /// **'Check local advisories.'**
   String get unknownAction;
 
   /// No description provided for @normalAction.
   ///
   /// In en, this message translates to:
-  /// **'Keep monitoring local updates; a below-threshold reading does not rule out hazards.'**
+  /// **'Stay updated.'**
   String get normalAction;
 
   /// No description provided for @advisoryAction.
   ///
   /// In en, this message translates to:
-  /// **'Stay alert and monitor updates. Prepare emergency supplies.'**
+  /// **'Prepare emergency supplies.'**
   String get advisoryAction;
 
   /// No description provided for @warningAction.
   ///
   /// In en, this message translates to:
-  /// **'Prepare for possible evacuation. Move valuables to higher ground.'**
+  /// **'Prepare to evacuate.'**
   String get warningAction;
 
   /// No description provided for @evacuateAction.
   ///
   /// In en, this message translates to:
-  /// **'AGAPAY EVACUATE-level sensor alert. Prepare to evacuate and follow official local authority instructions. Confirm shelter activation and safe access.'**
+  /// **'Follow official evacuation instructions.'**
   String get evacuateAction;
 
   /// No description provided for @practiceSos.
   ///
   /// In en, this message translates to:
-  /// **'SOS does not dispatch emergency responders.'**
+  /// **'Test SOS · no dispatch'**
   String get practiceSos;
 
   /// No description provided for @deliveryPolicy.
   ///
   /// In en, this message translates to:
-  /// **'Off disables all AGAPAY sensor push, including critical and citywide. In-app notices remain visible. Messages already in flight may arrive.'**
+  /// **'Off stops new push alerts, including critical alerts.'**
   String get deliveryPolicy;
 
   /// No description provided for @locationChoice.
   ///
   /// In en, this message translates to:
-  /// **'App location choice'**
+  /// **'Location sharing'**
   String get locationChoice;
 
   /// No description provided for @locationPolicy.
   ///
   /// In en, this message translates to:
-  /// **'Your app choice, operating-system permission and device location service are separate. Manual SOS location stays available.'**
+  /// **'Location sharing is optional.'**
   String get locationPolicy;
 }
 

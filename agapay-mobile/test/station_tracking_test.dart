@@ -124,7 +124,7 @@ void main() {
     controller.dispose();
   });
 
-  test('an ended session stops reporting; a stale fix only skips', () async {
+  testWidgets('an ended session stops reporting; a stale fix only skips', (tester) async {
     var calls = 0;
     onPost = (_) => ++calls == 1
         ? http.Response('{"detail":"GPS fix is not newer than the last accepted fix"}', 409)
@@ -135,17 +135,19 @@ void main() {
       source: source,
       interval: const Duration(milliseconds: 30),
     );
+    addTearDown(controller.dispose);
     await controller.refresh();
     await controller.start(controller.sessions.single);
-    await settle();
+    // Inspect the first response before advancing the periodic timer.
+    await tester.pump();
+    expect(posts.length, 1);
     expect(controller.tracking, isTrue, reason: 'not-newer fix is skipped');
-    await Future<void>.delayed(const Duration(milliseconds: 60));
+    await tester.pump(const Duration(milliseconds: 30));
     expect(controller.tracking, isFalse);
     expect(controller.message, contains('no longer active'));
     final after = posts.length;
-    await Future<void>.delayed(const Duration(milliseconds: 80));
+    await tester.pump(const Duration(milliseconds: 80));
     expect(posts.length, after);
-    controller.dispose();
   });
 
   test('an expired session stops without posting', () async {

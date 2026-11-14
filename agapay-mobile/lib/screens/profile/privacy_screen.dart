@@ -54,8 +54,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
         setState(() {
           _notice = null;
           _cases = [];
-          _error =
-              'Privacy service unavailable. No approved policy or received request can be confirmed.';
+          _error = 'Privacy service unavailable.';
         });
       }
     }
@@ -90,8 +89,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
         if (export) {
           _copy = const JsonEncoder.withIndent('  ').convert(value);
           _next = value['next_after'] as int?;
-          _message =
-              'Own-record page loaded. This contains personal information. Additional retained evidence requires an access review.';
+          _message = 'Your personal records';
         } else {
           _cases = [value, ..._cases.where((row) => row['id'] != value['id'])];
           _message =
@@ -163,7 +161,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                 ],
               ),
               const Text(
-                'Request access, correction or erasure review. Application erasure disables the account after review. An unresolved SOS or justified hold can defer it. Keep the case reference for follow-up; no operational response SLA is promised.',
+                'Request access, correction or deletion. Deletion requires review and may be deferred for open cases.',
               ),
               TextField(
                 controller: _password,
@@ -225,9 +223,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                   ),
                 ),
               if (_copy != null) ...[
-                const Text(
-                  'Personal record copy — not saved to general application storage. Selection/copy is an explicit sharing action; protect any copy you retain.',
-                ),
+                const Text('Personal records · keep your copy private'),
                 SelectableText(_copy!),
                 TextButton(
                   onPressed: () => setState(() => _copy = null),

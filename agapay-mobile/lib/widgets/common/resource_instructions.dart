@@ -21,21 +21,16 @@ class ResourceInstructions extends StatelessWidget {
       children: [
         tx(resource.name, size: 16, weight: 700),
         tx(
-          '${cached ? 'LAST KNOWN / CURRENT STATUS UNCONFIRMED · ' : ''}${resource.verification(now).toUpperCase()} · ${resource.state}',
+          '${cached ? 'Last known · ' : ''}${resource.verification(now)} · ${resource.state}',
           size: 12,
           weight: 700,
         ),
         if (data['address'] != null) tx(data['address'] as String, size: 12),
         if (resource.kind == 'shelter') ...[
           tx(
-            'Capacity ${data['capacity'] ?? 'unknown'} · Occupancy ${data['occupancy'] ?? 'unknown'} · ${resource.capacityCurrent(now) && !cached ? 'recent report' : 'last known / current space unknown'}',
+            '${data['occupancy'] ?? '—'} / ${data['capacity'] ?? '—'} occupied · ${resource.capacityCurrent(now) && !cached ? 'recent report' : 'space unconfirmed'}',
             size: 12,
           ),
-          tx(
-            'Capacity observed ${data['capacity_observed_at'] ?? 'not supplied'}',
-            size: 10,
-          ),
-          tx('Activated ${data['activated_at'] ?? 'not activated'}', size: 10),
           tx(
             'Wheelchair access: ${data['wheelchair_accessible'] == null
                 ? 'unknown'
@@ -53,7 +48,7 @@ class ResourceInstructions extends StatelessWidget {
           if (data['access_constraints'] != null)
             tx('Access constraints: ${data['access_constraints']}', size: 12),
           tx(
-            '${cached || resource.verification(now) != 'verified' ? 'Previously reviewed instructions' : 'Reviewed instructions'}: ${data['instructions']}',
+            '${cached || resource.verification(now) != 'verified' ? 'Last known: ' : ''}${data['instructions']}',
             size: 12,
           ),
           for (final contact in (data['contacts'] as List? ?? []))
@@ -62,19 +57,8 @@ class ResourceInstructions extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: context.colors.text),
             ),
         ] else
-          tx(
-            'Instructions and contacts are withheld until this revision is verified. No destination is endorsed.',
-            size: 12,
-          ),
-        tx(
-          'Source: ${raw['issuer_name']} (${raw['authority_id']}) · ${raw['source']}',
-          size: 10,
-        ),
-        tx(
-          'Verified ${raw['verified_at'] ?? 'never'} · Expires ${raw['expires_at'] ?? 'not verified'}',
-          size: 10,
-        ),
-        tx('Areas: ${(raw['area_names'] as List? ?? []).join(', ')}', size: 10),
+          tx('Details unavailable · unverified', size: 12),
+        tx('${raw['issuer_name'] ?? ''}', size: 10),
       ],
     );
   }
@@ -90,14 +74,10 @@ class PreparednessPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          caption('REVIEWED PREPAREDNESS & CONTACT REFERENCES'),
+          caption('Contacts & preparedness'),
           if (registry.errors['preparedness'] != null)
             tx(registry.errors['preparedness']!, size: 12),
-          if (rows.isEmpty)
-            tx(
-              'No approved preparedness/contact reference is saved for this installation. No contact is invented.',
-              size: 12,
-            ),
+          if (rows.isEmpty) tx('No contacts available.', size: 12),
           for (final row in rows)
             Padding(
               padding: const EdgeInsets.only(top: 12),
@@ -110,7 +90,7 @@ class PreparednessPanel extends StatelessWidget {
             ),
           TextButton(
             onPressed: registry.busy ? null : () => registry.refresh(),
-            child: const Text('Refresh reference content'),
+            child: const Text('Refresh'),
           ),
         ],
       ),

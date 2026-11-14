@@ -35,13 +35,10 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.textContaining('missing receive coverage'), findsOneWidget);
-      expect(find.textContaining('physical_rain_gauge'), findsOneWidget);
-      expect(find.textContaining('synthetic-calibration'), findsOneWidget);
-      expect(
-        find.text('No completed rainfall history available.'),
-        findsOneWidget,
-      );
+      expect(find.text('This hour · partial'), findsOneWidget);
+      expect(find.textContaining('physical_rain_gauge'), findsNothing);
+      expect(find.textContaining('synthetic-calibration'), findsNothing);
+      expect(find.text('No readings yet'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       app.dispose();
     },
