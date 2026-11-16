@@ -27,7 +27,7 @@ export default function CommunityAlertThresholds({ station }: { station: Station
         Sensor Observation Thresholds
       </h2>
       <p className="mt-1 text-center text-[11px] leading-[14px]" style={{ color: "var(--adaptive-muted, #94a3b8)" }}>
-        {sourceLabel} thresholds · {station.id}. Sensor tiers are not official evacuation orders. Forecasts are experimental and shown separately.
+        {sourceLabel} thresholds · {station.id}. Sensor tiers are not official evacuation orders. Model review status is available in forecast details.
       </p>
 
       <p className="subtle-note">Policy: {station.hazardPolicyState === "station_reviewed" ? "station-reviewed" : "standard"} · Observation: {station.observationTier ?? "UNKNOWN"} · Episode: {station.activeHazardTier ?? "None"} · {station.hazardDecision ?? "No policy decision yet"}</p>

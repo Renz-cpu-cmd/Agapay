@@ -11,7 +11,7 @@ function harness(file,request,props={},name='default',dependencies={}){
   const hooks={...React,useState(initial){const slot=index++;if(!(slot in slots))slots[slot]=typeof initial==='function'?initial():initial;return[slots[slot],v=>slots[slot]=typeof v==='function'?v(slots[slot]):v];},useRef(initial){const slot=index++;return slots[slot]??(slots[slot]={current:initial});},useEffect(fn){if(first)effects.push(fn);},useCallback(fn){return fn;}};
   const module=evaluate(source(file).replace('function SOSDetailModal(', 'export function SOSDetailModal('),{
     react:hooks,'@/lib/accounts':{accountRequest:request,AccountError},'@/context/AccountContext':{useAccount:()=>({user:{id:1,role:'officer'}})},
-    '@/lib/sos':{sosTime:v=>v},'@/hooks/useDialog':{useDialog:()=>({current:null})},'./DesignUI':{FigmaIcon:()=>null},
+    '@/lib/sos':{...evaluate(source('lib/sos.ts'),{}),sosTime:v=>v},'@/hooks/useDialog':{useDialog:()=>({current:null})},'./DesignUI':{FigmaIcon:()=>null},
     '@/lib/visible-poll':{visiblePoll:()=>()=>{}},'./GoogleSosLocationMap':()=>null,'./SosDrillWorkspace':()=>null,...dependencies,
   });
   function render(){index=0;tree=module[name](props);first=false;return tree;}
@@ -22,6 +22,31 @@ function harness(file,request,props={},name='default',dependencies={}){
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 const text=node=>React.Children.toArray(node?.props?.children).filter(v=>typeof v==='string').join('');
 const enter=(h,label,value)=>{const node=h.find(n=>n.type==='label'&&text(n).includes(label));assert.ok(node,label);const field=React.Children.toArray(node.props.children).find(n=>n?.type==='input'||n?.type==='select');field.props.onChange({target:{value}});h.render();};
+
+test('admin acknowledgement requires explicit external officer readiness and no internal roster',async()=>{
+  const initial={id:7,version:1,status:'ACTIVE',latitude:null,longitude:null,practice:true,created_at:'2026-11-15T00:00:00Z'};
+  const writes=[];
+  const h=harness('components/SOSBeacons.tsx',async()=>initial,{initial,onClose:()=>{},openMap:false},'SOSDetailModal',{
+    '@/context/AccountContext':{useAccount:()=>({user:{id:1,role:'admin'}})},
+    '@/context/SosContext':{useSos:()=>({refresh:async()=>{},update:async(...args)=>{writes.push(args);return {...initial,version:2,status:'ACKNOWLEDGED',officer_ready_confirmed:true,officer_ready_confirmed_by:'Admin',officer_ready_confirmed_at:'2026-11-15T00:01:00Z'};}})},
+  });
+  await flush();h.render();
+  const action=()=>h.find(n=>n.type==='button'&&text(n)==='ACKNOWLEDGE — OFFICER READY');
+  assert.equal(action().props.disabled,true);
+  assert.equal(h.all().some(n=>n.type==='select'),false);
+  const check=h.find(n=>n.type==='input'&&n.props.type==='checkbox');assert.ok(check);
+  check.props.onChange({target:{checked:true}});h.render();assert.equal(action().props.disabled,false);
+  action().props.onClick();await flush();h.render();
+  assert.equal(writes.length,1);assert.deepEqual(writes[0],[7,'ACKNOWLEDGED','',1,true]);
+  assert.equal(action(),undefined);
+});
+
+test('legacy review ACK never appears as approved and malformed readiness lacks confirmation',()=>{
+  const lib=evaluate(source('lib/sos.ts'),{});
+  assert.equal(lib.sosStatusLabel({status:'ACKNOWLEDGED'}),'Under review');
+  assert.equal(lib.sosStatusLabel({status:'ACKNOWLEDGED',officer_ready_confirmed:true}),'Under review');
+  assert.equal(lib.sosStatusLabel({status:'ACKNOWLEDGED',officer_ready_confirmed:true,officer_ready_confirmed_by:'Admin',officer_ready_confirmed_at:'2026-11-15T00:00:00Z'}),'Approved');
+});
 
 test('drill actions use their reviewed snapshot and require manual refresh after conflict',async()=>{
   let version=4;const writes=[];

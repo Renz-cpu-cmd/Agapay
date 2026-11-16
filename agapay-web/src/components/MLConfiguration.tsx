@@ -3,11 +3,13 @@ import {useMonitoring} from "@/context/MonitoringContext";
 import HybridForecastPanel from "./HybridForecastPanel";
 import ForecastTrendPanel from "./ForecastTrendPanel";
 import MLWorkspaceHeader from "./MLWorkspaceHeader";
+import BenchForecastPanel from './BenchForecastPanel';
 import {useHybridProjection} from "@/context/HybridProjectionContext";
 
 function StationWorkspace({station}:{station:import("@/data/mockData").Station}){
   const {config,active,available}=useHybridProjection(station.id);
   return <>
+    <BenchForecastPanel stationId={station.id}/>
     <section className="ml-station-bar design-panel"><div><span className="ml-eyebrow">SELECTED MONITORING STATION</span><h3>{station.name} <small>{station.id}</small></h3></div><span className={`ml-status ${available?"ready":""}`}><i/>{available?"Projection running":active?"Waiting for inputs":"Projection stopped"}</span></section>
     <div className="ml-overview-grid">
       <ForecastTrendPanel stationId={station.id} showDetails={false} experiment/>

@@ -20,7 +20,7 @@ async function handle(request: NextRequest, context: Context) {
   const publicIdentity=["capabilities","recovery/request","recovery/complete","mfa/verify"].includes(path);
   const deliveryRead=/^notification-deliveries(?:\/\d+)?$/.test(path);
   const deliveryReview=/^notification-deliveries\/\d+\/reconcile$/.test(path);
-  const forecastRead=/^(forecast-registry(?:\/[a-f0-9]{64}\/evidence)?|forecast-workspaces\/[A-Z0-9_-]{3,50}|forecast-deployments\/[A-Z0-9_-]{3,50}|forecasts\/[a-f0-9-]{36}|rain-activity\/[A-Z0-9_-]{3,50})$/.test(path);
+  const forecastRead=/^(forecast-registry(?:\/[a-f0-9]{64}\/evidence)?|forecast-workspaces\/[A-Z0-9_-]{3,50}|forecast-deployments\/[A-Z0-9_-]{3,50}|forecasts\/[a-f0-9-]{36}|(?:rain-activity|rain-forecasts|bench-forecasts)\/[A-Z0-9_-]{3,50})$/.test(path);
   const forecastWrite=/^(forecast-registry\/[a-f0-9]{64}\/review|forecast-deployments\/[A-Z0-9_-]{3,50})$/.test(path);
   const historyRead = path === "monitoring/history";
   const stationRead=/^stations\/[A-Z0-9_-]{3,50}\/(operations|workspace|hazard-policy)$/.test(path);
@@ -72,7 +72,7 @@ async function handle(request: NextRequest, context: Context) {
       if (!token) return json({ detail: "Please sign in." }, 401);
 
     }
-    let upstreamPath = /^(stations|users|sos|sos-response|response-resources|notification-deliveries|privacy|forecast-registry|forecast-workspaces|forecast-deployments|forecasts|rain-activity|operations|predictions|monitoring|alerts|rain-gauge|hybrid-projections|official-notices|alert-governance)(\/|$)/.test(path) ? path : `auth/${path}`;
+    let upstreamPath = /^(stations|users|sos|sos-response|response-resources|notification-deliveries|privacy|forecast-registry|forecast-workspaces|forecast-deployments|forecasts|rain-activity|rain-forecasts|bench-forecasts|operations|predictions|monitoring|alerts|rain-gauge|hybrid-projections|official-notices|alert-governance)(\/|$)/.test(path) ? path : `auth/${path}`;
     if(path.startsWith('privacy/')){
       const query=new URLSearchParams();for(const key of ['after','limit']){const value=request.nextUrl.searchParams.get(key);if(value!==null)query.set(key,value);}if(query.size)upstreamPath+='?'+query;
     }

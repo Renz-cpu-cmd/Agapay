@@ -11,7 +11,8 @@ type Settings={coordinator_id:number|null;timezone:string;assignment_seconds:num
 type Policy={version:number;settings:Settings;activation_requirements:string[]};
 type Activity={started:boolean;request_version:number;phase?:string;attention?:string;coordinator_name?:string;responder_name?:string;due_at?:string;incident_reference?:string;closure_reason?:string;events:{id:number;message:string;created_at:string;actor_name?:string}[];fallback_contacts?:Contact[]};
 const limits=["assignment_seconds","acceptance_seconds","departure_seconds","arrival_seconds","review_seconds"] as const;
-const actions=["assign","contact_attempt","accept","depart","arrive","handoff","unavailable","review_escalation","correlate","close"];
+const actions=["assign","contact_attempt","confirm_dispatch","accept","depart","arrive","handoff","unavailable","review_escalation","correlate","close"];
+const actionLabels:Record<string,string>={assign:"Assign officer",contact_attempt:"Record officer call",confirm_dispatch:"Confirm officer by phone",accept:"Officer accepts",depart:"Officer departs",arrive:"Officer arrives"};
 
 function PolicyEditor({policy,people,blocked,onSaved,onFailed}:{policy:Policy;people:Person[];blocked:boolean;onSaved:()=>Promise<void>;onFailed:(e:unknown)=>void}){
   const [draft,setDraft]=useState<Settings>(structuredClone(policy.settings)),[reason,setReason]=useState(""),[busy,setBusy]=useState(false);
@@ -43,7 +44,7 @@ export default function SosDrillWorkspace({requestId,onStarted}:{requestId:numbe
   const [data,setData]=useState<Activity|null>(null),[policy,setPolicy]=useState<Policy|null>(null),[people,setPeople]=useState<Person[]>([]);
   const [request,setRequest]=useState<SosRequest|null>(null),[error,setError]=useState(""),[blocked,setBlocked]=useState(false),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);
   const [action,setAction]=useState("assign"),[reason,setReason]=useState(""),[reference,setReference]=useState(""),[responder,setResponder]=useState(""),[incident,setIncident]=useState("");
-  const [channel,setChannel]=useState("radio"),[outcome,setOutcome]=useState("no_answer"),[closure,setClosure]=useState("exercise_complete"),[incidents,setIncidents]=useState<{id:number;label:string}[]>([]),[incidentLabel,setIncidentLabel]=useState("");
+  const [channel,setChannel]=useState("phone"),[outcome,setOutcome]=useState("no_answer"),[closure,setClosure]=useState("exercise_complete"),[incidents,setIncidents]=useState<{id:number;label:string}[]>([]),[incidentLabel,setIncidentLabel]=useState("");
   function discard(){setReason("");setReference("");setResponder("");setIncident("");setIncidentLabel("");}
   function fail(e:unknown){
     if(e instanceof AccountError&&e.status===422){setError(e.message);return;}
@@ -59,13 +60,14 @@ export default function SosDrillWorkspace({requestId,onStarted}:{requestId:numbe
     try{const next=await accountRequest<Activity>(`sos-response/${requestId}/${start?"start":"actions"}`,"POST",start?{expected_version:data.request_version,policy_version:policy.version,reason}:{expected_version:data.request_version,action,reason,...(responder?{responder_id:Number(responder)}:{}),...(incident?{incident_id:Number(incident)}:{}),...(reference?{reference}:{}),...(action==="contact_attempt"?{channel,outcome}:{}),...(action==="close"?{closure_reason:closure}:{})});setData(next);onStarted(next.started);discard();if(action==="close"&&!start) setRequest(old=>old?{...old,status:"RESOLVED"}:old);}catch(e){fail(e);}finally{setBusy(false);}
   }
   return <section className="design-panel p-3 flex flex-col gap-3"><h3>Response drill workspace</h3><p className="subtle-note">Timed escalation requires the drill deadline worker; a displayed due time does not confirm it ran. Exercise only. No operational dispatch, calls or emergency messages are sent. Acknowledgement means review only.</p>
+    <p>Resident sends → admin calls officer → admin records confirmation → resident sees the recorded update. Phone calls are made outside AGAPAY; connected calls and officer confirmation are separate actions.</p>
     <button className="design-button" disabled={busy} onClick={()=>void load()}>Refresh and review drill</button>{error&&<p role="alert">{error}</p>}
     {blocked&&<p>Edits discarded. Actions are locked until an explicit refresh succeeds.</p>}
     {policy&&user.role==="admin"&&!blocked&&<PolicyEditor key={revision} policy={policy} people={people} blocked={busy||blocked} onSaved={load} onFailed={fail}/>}
     {data&&<><p>Recorded stage: {data.phase??"Not started"} · {data.attention??"No response action recorded"}</p><p>Coordinator: {data.coordinator_name??"Unassigned"} · Responder: {data.responder_name??"No assignment"}</p>{data.due_at&&<p>Drill review due {sosTime(data.due_at)} PHT · an overdue target is not evidence of arrival.</p>}{data.incident_reference&&<p>Incident {data.incident_reference} · individual request retained</p>}
       {data.fallback_contacts?.map((c,i)=><p key={i}>Fallback: {c.label} · {c.channel} · {c.contact}</p>)}
       {request?.status!=="RESOLVED"&&<form className="flex flex-col gap-3" onSubmit={e=>{e.preventDefault();void submit(!data.started);}}>
-        {data.started&&<><label>Recorded action<select className="design-input w-full" value={action} onChange={e=>setAction(e.target.value)}>{actions.map(a=><option value={a} key={a}>{a.replaceAll("_"," ")}</option>)}</select></label>
+        {data.started&&<><label>Recorded action<select className="design-input w-full" value={action} onChange={e=>setAction(e.target.value)}>{actions.filter(a=>a!=="confirm_dispatch"||user.role==="admin").map(a=><option value={a} key={a}>{actionLabels[a]??a.replaceAll("_"," ")}</option>)}</select></label>
           {["assign","handoff"].includes(action)&&<label>Responder<select className="design-input w-full" required value={responder} onChange={e=>setResponder(e.target.value)}><option value="">Choose staff within drill duty hours</option>{people.map(p=><option value={p.id} key={p.id}>{p.name} · #{p.id}</option>)}</select></label>}
           {action==="contact_attempt"&&<><label>Channel<select className="design-input w-full" value={channel} onChange={e=>setChannel(e.target.value)}>{["radio","phone","in_person"].map(c=><option key={c}>{c}</option>)}</select></label><label>Actual recorded outcome<select className="design-input w-full" value={outcome} onChange={e=>setOutcome(e.target.value)}>{["no_answer","connected","failed"].map(c=><option key={c}>{c}</option>)}</select></label></>}
           {action==="correlate"&&<label>Drill incident<select className="design-input w-full" required value={incident} onChange={e=>setIncident(e.target.value)}><option value="">Choose incident</option>{incidents.map(i=><option key={i.id} value={i.id}>{i.label} · DRILL-{i.id}</option>)}</select></label>}

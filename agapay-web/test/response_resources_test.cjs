@@ -12,7 +12,7 @@ function harness(file,request,props={},name='default',dependencies={}){
   const module=evaluate(source(file).replace('function SOSDetailModal(', 'export function SOSDetailModal('),{
     react:hooks,'@/lib/accounts':{accountRequest:request,AccountError},'@/context/AccountContext':{useAccount:()=>({user:{id:1,role:'officer'}})},
     '@/lib/sos':{sosTime:v=>v},'@/hooks/useDialog':{useDialog:()=>({current:null})},'./DesignUI':{FigmaIcon:()=>null},
-    './GoogleSosLocationMap':()=>null,'./SosDrillWorkspace':()=>null,...dependencies,
+    './GoogleSosLocationMap':()=>null,'./SosDrillWorkspace':()=>null,'./ShelterRegistryMap':()=>null,...dependencies,
   });
   function render(){index=0;tree=module[name](props);first=false;return tree;}
   function all(node=tree){return !node||typeof node!=='object'?[]:[node,...React.Children.toArray(node.props?.children).flatMap(all)];}
@@ -64,7 +64,7 @@ test('resource review requires persisted fields and conflicts block all replay u
 });
 
 test('registry verification expires locally while the page stays open',()=>{
-  const module=evaluate(source('components/ResponseResources.tsx'),{react:React,'@/lib/accounts':{AccountError}});
+  const module=evaluate(source('components/ResponseResources.tsx'),{react:React,'@/lib/accounts':{AccountError},'./ShelterRegistryMap':()=>null});
   const record={...row(),expires_at:'2026-10-22T02:00:00Z'};
   assert.equal(module.resourceVerification(record,Date.parse('2026-10-22T01:59:59Z')),'verified');
   assert.equal(module.resourceVerification(record,Date.parse('2026-10-22T02:00:00Z')),'expired');
@@ -85,4 +85,51 @@ test('protected reads use one upstream authorization and preserve correlation on
   const h=proxy();const response=await h.call('operations/diagnostics');
   assert.equal(response.status,200);assert.equal(h.calls.length,1);assert.equal(h.calls[0].requireStaff,true);
   assert.equal(response.headers.get('X-Request-ID'),'synthetic-id');assert.equal(h.calls[0].route,'operations/diagnostics');
+});
+
+test('dashboard stock dropdown clears an obsolete count and preserves other legacy inventory',async()=>{
+  let saved;
+  const record=row();record.data.supplies={tents:0,food_packs:40,family_kits:null};record.data.supplies_observed_at='2026-11-14T10:00:00Z';
+  const h=harness('components/ResponseResources.tsx',async(route,method,body)=>{
+    if(method==='POST'){saved=body;return {...record,version:5,data:body.data};}
+    return route.endsWith('maintenance-context')?context:{items:[record],total:1};
+  });await flush();h.render();h.find(n=>n.type==='button'&&text(n)==='Review record').props.onClick();h.render();
+  enter(h,'Food packs','out_of_stock');enter(h,'Actor review/change reason','Checked inventory at the shelter');
+  h.find(n=>n.type==='form').props.onSubmit({preventDefault(){}});await flush();h.render();
+  assert.equal(saved.expected_version,4);assert.equal(saved.data.supplies.tents,0);assert.equal(saved.data.supplies.food_packs,null);assert.equal(saved.data.supplies.family_kits,null);
+  assert.equal(saved.data.supplies.food_packs_status,'out_of_stock');assert.equal(saved.data.supplies.tents_status,'out_of_stock');assert.equal(saved.data.supplies.family_kits_status,'unknown');
+  assert.equal(saved.data.supplies_observed_at,'2026-11-14T10:00:00Z');
+  assert.equal(h.find(n=>n.type==='button'&&text(n)==='Verify this revision').props.disabled,true);
+});
+
+test('shelter map pre-fills owner-validated capacity and leaves occupancy and stock unknown',async()=>{
+  const h=harness('components/ResponseResources.tsx',async route=>route.endsWith('maintenance-context')?context:{items:[],total:0});
+  await flush();h.render();h.find(n=>typeof n.props?.onNew==='function').props.onNew({id:'UCU',name:'UCU',address:'UCU entrance',latitude:15.9817381,longitude:120.5601377});h.render();
+  const value=label=>React.Children.toArray(h.find(n=>n.type==='label'&&text(n)===label).props.children)[1].props.value;
+  assert.equal(value('Name'),'UCU');assert.equal(value('Capacity (blank means unknown)'),'200');assert.equal(value('Occupancy (blank means unknown)'),'');assert.equal(value('Tents'),'unknown');
+  h.find(n=>typeof n.props?.onNew==='function').props.onNew({id:'UCNHS',name:'UCNHS',address:'UCNHS entrance',latitude:15.9776252,longitude:120.5628442});h.render();
+  assert.equal(value('Capacity (blank means unknown)'),'300');assert.equal(value('Occupancy (blank means unknown)'),'');
+  assert.equal(value('Capacity observation time (UTC)'),'');
+});
+
+test('checking stock cannot refresh the timestamp of old occupancy',async()=>{
+  let saved;const record=row();record.data.capacity=200;record.data.occupancy=20;record.data.capacity_observed_at='2026-11-14T09:00:00Z';
+  const h=harness('components/ResponseResources.tsx',async(route,method,body)=>{if(method==='POST'){saved=body;return {...record,data:body.data};}return route.endsWith('maintenance-context')?context:{items:[record],total:1};});
+  await flush();h.render();h.find(n=>n.type==='button'&&text(n)==='Review record').props.onClick();h.render();
+  enter(h,'Tents','in_stock');h.find(n=>n.type==='button'&&text(n)==='Stock checked now').props.onClick();h.render();
+  enter(h,'Actor review/change reason','Stock checked separately');h.find(n=>n.type==='form').props.onSubmit({preventDefault(){}});await flush();
+  assert.equal(saved.data.capacity_observed_at,'2026-11-14T09:00:00Z');assert.notEqual(saved.data.supplies_observed_at,null);
+});
+
+test('shelter map never labels old, future, draft or exercise capacity available',()=>{
+  const module=evaluate(source('components/ShelterRegistryMap.tsx'),{react:React,'@/context/ThemeContext':{},'@/lib/google-maps':{}});
+  const now=Date.parse('2026-11-14T10:00:00Z');const record=row();record.data.capacity=100;record.data.occupancy=4;record.data.capacity_observed_at='2026-11-14T09:59:00Z';
+  assert.equal(module.shelterAvailability(record,now),'Available');
+  record.data.occupancy=100;assert.equal(module.shelterAvailability(record,now),'Unavailable');record.data.occupancy=4;
+  for(const at of ['2026-11-14T09:29:00Z','2026-11-14T10:01:00Z',null]){record.data.capacity_observed_at=at;assert.equal(module.shelterAvailability(record,now),'Unconfirmed');}
+  record.data.capacity_observed_at='2026-11-14T09:59:00Z';
+  assert.equal(module.shelterAvailability({...record,mode:'Exercise'},now),'Unconfirmed');
+  assert.equal(module.shelterAvailability({...record,verification:'unverified'},now),'Unconfirmed');
+  record.data.occupancy=null;record.data.state='inactive';
+  assert.equal(module.shelterAvailability(record,now),'Unconfirmed');
 });

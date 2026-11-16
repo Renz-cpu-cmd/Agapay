@@ -46,5 +46,5 @@ export function InformationDialog({ kind, onClose }: { kind: "about" | "privacy"
     google: ["Google sign-in", "Google sign-in is included in the design, but a Google identity provider has not been configured for this project.", "Use your AGAPAY email and password to sign in."],
     language: ["Display language", "English is the available website language.", "Filipino translation is not available yet. Your account and alerts continue to use English."],
   }[kind];
-  return <Modal title={content[0]} onClose={onClose}><h2>{content[0]}</h2>{kind==="privacy"?<PrivacyNotice/>:content.slice(1).map(p => <p className="dialog-copy" key={p}>{p}</p>)}<button className="design-button primary" onClick={onClose}>CLOSE</button></Modal>;
+  return <Modal title={content[0]} onClose={onClose}><h2>{content[0]}</h2>{kind==="privacy"?<PrivacyNotice/>:content.slice(1).map(p => <p className="dialog-copy" key={p}>{p}</p>)}{kind==='about'&&<section className="dialog-copy"><h3>Weather data</h3><p>Hourly area forecasts by <a href="https://open-meteo.com/">Open-Meteo</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Forecast cards select the next complete forecast hours and round amounts for display. Gauge observations are separate.</p></section>}<button className="design-button primary" onClick={onClose}>CLOSE</button></Modal>;
 }

@@ -21,7 +21,17 @@ export type SosRequest = {
   resolved_by_name: string | null;
   resolved_at: string | null;
   resolution_note: string | null;
+  officer_ready_confirmed?: boolean;
+  officer_ready_confirmed_by?: string | null;
+  officer_ready_confirmed_at?: string | null;
+  has_response_drill?: boolean;
 };
+export function sosOfficerReady(item:Pick<SosRequest,'officer_ready_confirmed'|'officer_ready_confirmed_by'|'officer_ready_confirmed_at'>) {
+  return item.officer_ready_confirmed===true && Boolean(item.officer_ready_confirmed_by) && Boolean(item.officer_ready_confirmed_at);
+}
+export function sosStatusLabel(item:Pick<SosRequest,'status'|'officer_ready_confirmed'|'officer_ready_confirmed_by'|'officer_ready_confirmed_at'>) {
+  return item.status==='RESOLVED'?'Resolved':sosOfficerReady(item)?'Approved':item.status==='ACKNOWLEDGED'?'Under review':'Pending';
+}
 export type SosPage = { items: SosRequest[]; total: number; counts: Record<SosStatus, number> };
 export function sosTime(value: string | null) {
   return value ? new Date(value).toLocaleString("en-PH", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Manila" }) : "—";
