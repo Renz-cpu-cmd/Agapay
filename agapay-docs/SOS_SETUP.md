@@ -60,17 +60,17 @@ submitted coordinates. The description and coordinates remain readable without m
 access. Map coordinates are sent to Google when the preview or external map link is
 opened. It is not an offline map.
 
-The mobile **Evacuation Map** uses the shared Google JavaScript WebView and shows the
-resident's captured GPS position and UCU Gym. Its dark vector style and map controls
-match the staff website. Urdaneta City's 2017 ecological profile lists UCU Gym as an
-evacuation-use facility and marks the UCNHS Oval as not used for evacuation. The pin
-uses the UCU campus coordinate, so residents must confirm current shelter activation
-and the safe entrance with CDRRMO. The in-app cyan path is computed by Google for
-walking from the resident's latest GPS fix, and its returned distance and duration are
-shown below the map. **Open walking directions** hands the same origin and destination
-to the device's map app for navigation. Refreshing the device location recalculates the
-route. The monitoring view loads only backend stations that have coordinates and uses
-their latest valid telemetry; fabricated station pins are not shown.
+The mobile **Shelters** view offers the owner's selected UCNHS and UCU destinations.
+The owner chose main entrances on November 14, 2026; mapped campus gates supply the
+navigation pins. Tapping a shelter captures the resident's location and draws Google's
+walking route with distance and time. **Update location** recalculates it; **Open Maps**
+passes the same origin and entrance to the device's map app. Live shelter availability
+comes from matching resource records. Cards above the map show **Available** or
+**Unavailable** and occupancy/capacity; full shelters block routing. Missing records
+show **Unconfirmed** with missing counts.
+See [shelter routing](design/SHELTER-ROUTING-2026-11-14.md) for pin sources, the main-gate
+inference, availability rules and device evidence. Road overlays do not make Google's
+route flood-safe. The monitoring view continues to use backend station coordinates.
 
 The device location plugin requires a secure browser context (HTTPS or a browser's
 trusted localhost exception). On a physical phone, `127.0.0.1` points to the phone;

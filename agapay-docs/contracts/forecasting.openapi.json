@@ -1055,6 +1055,7 @@
           "source_class": {
             "enum": [
               "physical_field",
+              "physical_bench",
               "synthetic_fixture"
             ],
             "title": "Source Class",
