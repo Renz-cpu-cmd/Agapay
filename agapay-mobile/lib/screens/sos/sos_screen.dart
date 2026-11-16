@@ -386,13 +386,15 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
     }
   }
 
-  Widget _notice() => Panel(
+  Widget _notice({bool? practice}) => Panel(
     padding: 12,
     radius: 12,
     color: const Color(0x30eab308),
     border: const Color(0x60eab308),
     child: tx(
-      'Test SOS · no emergency dispatch',
+      (practice ?? _app!.sos.practiceOnly)
+          ? 'Test SOS · no emergency dispatch'
+          : 'Admin confirms when an officer is ready',
       size: 12,
       color: const Color(0xfffbbf24),
       height: 1.5,
@@ -469,13 +471,13 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
                     runSpacing: 6,
                     children: [
                       tx(
-                        'TEST REQUEST #${item.id}',
+                        '${item.practice ? 'TEST REQUEST' : 'REQUEST'} #${item.id}',
                         size: 12,
                         mono: true,
                         color: context.colors.secondary,
                       ),
                       tx(
-                        item.status,
+                        item.displayStatus,
                         size: 11,
                         weight: 700,
                         color: _statusColor(item.status),
@@ -517,15 +519,17 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
             children: [
               PageHeading(
                 'SOS Request',
-                'Test request #${item.id}',
+                '${item.practice ? 'Test request' : 'Request'} #${item.id}',
                 onBack: _back,
               ),
-              _notice(),
+              _notice(practice: item.practice),
               gap,
               SosReceiptCard(item: item),
               gap,
-              SosResponseActivity(key: ValueKey(item.id), sosId: item.id),
-              gap,
+              if (item.hasResponseDrill) ...[
+                SosResponseActivity(key: ValueKey(item.id), sosId: item.id),
+                gap,
+              ],
               if (sos.pending != null) const SosOutboxPanel(),
               if (sos.locationConflicts.contains(item.id))
                 TextButton(
@@ -717,7 +721,9 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
             children: [
               PageHeading(
                 'Confirm SOS',
-                'Test request · Review before sending',
+                sos.practiceOnly
+                    ? 'Test request · Review before sending'
+                    : 'Review before sending',
                 subtitleColor: const Color(0xfff87171),
                 onBack: _back,
               ),

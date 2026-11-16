@@ -3,6 +3,11 @@ class SosRequest {
     : id = json['id'] as int,
       version = json['version'] as int? ?? 1,
       requestId = json['request_id'] as String,
+      practice = json['practice'] != false,
+      officerReadyConfirmed = json['officer_ready_confirmed'] == true,
+      officerReadyConfirmedBy = json['officer_ready_confirmed_by'] as String?,
+      officerReadyConfirmedAt = _date(json['officer_ready_confirmed_at']),
+      hasResponseDrill = json['has_response_drill'] == true,
       status = json['status'] as String,
       location = json['location'] as String,
       message = json['message'] as String,
@@ -18,6 +23,20 @@ class SosRequest {
       resolvedAt = _date(json['resolved_at']),
       resolutionNote = json['resolution_note'] as String?;
   final int id, version;
+  final bool practice, officerReadyConfirmed, hasResponseDrill;
+  final String? officerReadyConfirmedBy;
+  final DateTime? officerReadyConfirmedAt;
+  bool get officerReady =>
+      officerReadyConfirmed &&
+      officerReadyConfirmedBy?.isNotEmpty == true &&
+      officerReadyConfirmedAt != null;
+  String get displayStatus => status == 'RESOLVED'
+      ? 'Resolved'
+      : officerReady
+      ? 'Approved'
+      : status == 'ACKNOWLEDGED'
+      ? 'Under review'
+      : 'Pending';
   final String requestId, status, location, message;
   final String locationSource;
   final double? latitude, longitude;

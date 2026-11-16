@@ -80,4 +80,33 @@ void main() {
     );
     expect(find.text('Time unavailable'), findsOneWidget);
   });
+  testWidgets('hourly rain forecast labels retain interval meaning and zero', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ResidentTrendChart(
+            values: const [0, 1.2, 2.4],
+            times: [
+              at,
+              at.add(const Duration(hours: 1)),
+              at.add(const Duration(hours: 2)),
+            ],
+            timeLabels: const ['07–08', '08–09', '09–10'],
+            unit: 'mm',
+            bars: true,
+            maximumGap: const Duration(hours: 1),
+          ),
+        ),
+      ),
+    );
+    expect(
+      find.bySemanticsLabel('07–08: 0.0 mm. 08–09: 1.2 mm. 09–10: 2.4 mm'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
+  });
 }

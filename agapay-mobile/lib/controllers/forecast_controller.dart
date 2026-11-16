@@ -5,9 +5,17 @@ import '../models/prediction.dart';
 import '../services/auth_api.dart';
 
 class ForecastController extends ChangeNotifier {
-  ForecastController(this.api, {DateTime Function()? now})
-    : now = now ?? DateTime.now;
+  ForecastController(
+    this.api, {
+    DateTime Function()? now,
+    this.localDefense = false,
+  }) : now = now ?? DateTime.now {
+    if (localDefense && ReleaseConfiguration.protectedBuild) {
+      throw StateError('Local depth view cannot run in a protected build');
+    }
+  }
   final AuthApi api;
+  final bool localDefense;
   final DateTime Function() now;
   int? _owner;
   int _generation = 0;
@@ -88,6 +96,7 @@ class ForecastController extends ChangeNotifier {
   }
 
   Future<void> setPreview(bool value, {String? scenario}) async {
+    if (localDefense) return;
     if (value && !ReleaseConfiguration.exercisesAvailable) return;
     if (value && !previewAllowed) return;
     if (scenario != null && !forecastLabels.containsKey(scenario)) return;
@@ -112,10 +121,37 @@ class ForecastController extends ChangeNotifier {
     _notify();
     try {
       final response = await api.request(
-        'predictions/$stationId?mode=${preview ? 'preview' : 'actual'}&scenario=$scenario',
+        localDefense
+            ? 'defense-depth-forecasts/$stationId'
+            : 'predictions/$stationId?mode=${preview ? 'preview' : 'actual'}&scenario=$scenario',
       );
       final json = response as Map<String, dynamic>;
-      final prediction = requestedPreview
+      if (localDefense &&
+          (json['kind'] != 'local_depth_forecast' ||
+              json['scope'] != 'local_defense' ||
+              json['station_id'] != stationId ||
+              json['source_class'] != 'physical_bench' ||
+              json['publication_eligible'] != false ||
+              json['station1_qualified'] != false ||
+              json['configuration_hash'] is! String ||
+              !RegExp(
+                r'^[a-f0-9]{64}$',
+              ).hasMatch(json['configuration_hash'] as String))) {
+        throw const FormatException('Invalid local depth source');
+      }
+      if (localDefense &&
+          ((json['prediction'] as Map)['forecast_id'] != null ||
+              (json['prediction'] as Map)['deployment_version'] != null ||
+              (json['prediction'] as Map)['preview_allowed'] != false)) {
+        throw const FormatException(
+          'Local output cannot impersonate a published or sample forecast',
+        );
+      }
+      final prediction = localDefense
+          ? Prediction.fromJson(
+              Map<String, dynamic>.from(json['prediction'] as Map),
+            )
+          : requestedPreview
           ? Prediction.fromJson(json)
           : Prediction.fromPublishedJson(json);
       if (prediction.stationId != stationId ||
@@ -124,10 +160,36 @@ class ForecastController extends ChangeNotifier {
               : prediction.source == 'simulated')) {
         throw const FormatException('Unexpected station or forecast source.');
       }
+      if (localDefense && prediction.status == 'available') {
+        final input = prediction.latestInputAt!;
+        final generated = prediction.generatedAt!;
+        final until = prediction.validUntil!;
+        if (json['prediction']['timestamp_basis'] != 'device_measured' ||
+            prediction.source != 'model' ||
+            !RegExp(r'^[a-f0-9]{64}$').hasMatch(prediction.modelVersion!) ||
+            !input.isUtc ||
+            !generated.isUtc ||
+            !prediction.checkedAt.isUtc ||
+            input.isAfter(generated) ||
+            generated.isAfter(prediction.checkedAt) ||
+            prediction.checkedAt.difference(input) >
+                const Duration(seconds: 120) ||
+            until.difference(prediction.checkedAt) >
+                const Duration(seconds: 60) ||
+            until.difference(input) > const Duration(seconds: 120) ||
+            prediction.points.any(
+              (p) =>
+                  p.targetAt != input.add(Duration(minutes: p.horizonMinutes)),
+            )) {
+          throw const FormatException(
+            'Invalid local depth timing or model identity',
+          );
+        }
+      }
       if (_disposed || generation != _generation) return;
       data = prediction;
       error = null;
-      previewAllowed = prediction.previewAllowed;
+      previewAllowed = !localDefense && prediction.previewAllowed;
       _expiry?.cancel();
       // Base validity on the server's relative TTL; subtract request travel time.
       _deadline = prediction.validUntil == null

@@ -79,7 +79,7 @@ class ForecastPanel extends StatelessWidget {
                   ),
                 ],
               ),
-              if (forecast.available && !forecast.preview) ...[
+              if (forecast.available && !forecast.preview && !forecast.localDefense) ...[
                 for (final point in data!.points)
                   Text(
                     '+${point.horizonMinutes} min interval: ${forecastInterval(point)}',

@@ -18,6 +18,9 @@ abstract final class ReleaseConfiguration {
   static bool get protectedBuild =>
       kReleaseMode || environment != 'development';
   static bool get exercisesAvailable => !protectedBuild;
+  static bool get localDepthForecastsEnabled =>
+      !protectedBuild &&
+      const bool.fromEnvironment('AGAPAY_LOCAL_DEPTH_FORECASTS');
 
   static void validate() => validateValues(
     release: kReleaseMode,

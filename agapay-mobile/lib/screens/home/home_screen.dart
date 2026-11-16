@@ -9,6 +9,7 @@ import '../../widgets/common/water_level_gauge.dart';
 import '../../widgets/common/water_depth_dial.dart';
 import '../../widgets/common/unverified_station_banner.dart';
 import '../../widgets/common/monitoring_cards.dart';
+import '../../widgets/common/rain_forecast_panel.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -202,6 +203,8 @@ class HomeScreen extends StatelessWidget {
         const WaterDepthTrendPanel(homePresentation: true),
         const SizedBox(height: 16),
         const HybridForecastTrendPanel(homePresentation: true),
+        const SizedBox(height: 16),
+        const RainForecastPanel(),
         const SizedBox(height: 16),
         const RainfallActivityPanel(homePresentation: true),
         gap,

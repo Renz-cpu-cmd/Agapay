@@ -100,7 +100,7 @@ void main() {
       await tapText(tester, 'LOG IN');
       await tester.pumpAndSettle();
       await capture(tester, 'home');
-      await tester.ensureVisible(find.text('Forecast'));
+      await tester.ensureVisible(find.text('Depth forecast'));
       await tester.pumpAndSettle();
       await capture(tester, 'home_forecast');
       expect(find.text('95.8'), findsWidgets);
@@ -182,7 +182,7 @@ void main() {
       await capture(tester, 'sos_received');
       expect(find.text('REQUEST RECEIVED'), findsOneWidget);
       expect(
-        find.text('Received by AGAPAY · dispatch unconfirmed'),
+        find.text('Waiting for an available officer'),
         findsOneWidget,
       );
       await tapText(tester, 'BACK TO SOS HISTORY');

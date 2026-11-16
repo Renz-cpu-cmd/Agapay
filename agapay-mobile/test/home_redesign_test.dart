@@ -58,7 +58,7 @@ void main() {
           expect(find.byType(ChartCard), findsNWidgets(3));
           expect(find.text('Observed · WARNING'), findsOneWidget);
           expect(find.text('Water level'), findsOneWidget);
-          expect(find.text('Forecast'), findsOneWidget);
+          expect(find.text('Depth forecast'), findsOneWidget);
           expect(find.text('Rainfall'), findsOneWidget);
           if (const bool.fromEnvironment('CAPTURE_HOME_REDESIGN') &&
               scale == 1) {

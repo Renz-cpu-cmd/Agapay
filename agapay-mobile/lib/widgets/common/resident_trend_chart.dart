@@ -35,6 +35,7 @@ class ResidentTrendChart extends StatelessWidget {
     this.bars = false,
     this.maximumGap = const Duration(minutes: 5),
     this.formatValue,
+    this.timeLabels,
     super.key,
   });
   final List<double?> values;
@@ -43,6 +44,7 @@ class ResidentTrendChart extends StatelessWidget {
   final bool bars;
   final Duration maximumGap;
   final String Function(double)? formatValue;
+  final List<String>? timeLabels;
 
   @override
   Widget build(BuildContext context) {
@@ -54,9 +56,14 @@ class ResidentTrendChart extends StatelessWidget {
         ? times.skip(offset).toList()
         : <DateTime?>[];
     final positions = residentChartPositions(stamps);
+    final labels = timeLabels?.length == values.length
+        ? timeLabels!.skip(offset).toList()
+        : null;
     final valid = recent.whereType<double>().where((v) => v.isFinite).toList();
     final format = formatValue ?? (double v) => v.toStringAsFixed(1);
-    if (valid.isEmpty || positions == null) {
+    if (valid.isEmpty ||
+        positions == null ||
+        (timeLabels != null && labels == null)) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 22),
         child: Text(
@@ -69,7 +76,7 @@ class ResidentTrendChart extends StatelessWidget {
     final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
     final semantics = [
       for (var i = 0; i < recent.length; i++)
-        '${residentChartTime(stamps[i]!, seconds: _showSeconds(stamps))}: ${recent[i] == null || !recent[i]!.isFinite ? 'unavailable' : '${format(recent[i]!)} $unit'}',
+        '${labels?[i] ?? residentChartTime(stamps[i]!, seconds: _showSeconds(stamps))}: ${recent[i] == null || !recent[i]!.isFinite ? 'unavailable' : '${format(recent[i]!)} $unit'}',
     ].join('. ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -100,6 +107,7 @@ class ResidentTrendChart extends StatelessWidget {
                     maximumGap: maximumGap,
                     format: format,
                     direction: Directionality.of(context),
+                    timeLabels: labels,
                   ),
                 ),
               ),
@@ -125,6 +133,7 @@ class _ResidentTrendPainter extends CustomPainter {
     required this.maximumGap,
     required this.format,
     required this.direction,
+    this.timeLabels,
   });
   final List<double?> values;
   final List<DateTime?> times;
@@ -135,6 +144,7 @@ class _ResidentTrendPainter extends CustomPainter {
   final Duration maximumGap;
   final String Function(double) format;
   final TextDirection direction;
+  final List<String>? timeLabels;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -244,7 +254,8 @@ class _ResidentTrendPainter extends CustomPainter {
       final at = times[i]!.toUtc().add(const Duration(hours: 8));
       _label(
         canvas,
-        '${residentChartTime(times[i]!, seconds: _showSeconds(times))}${crossesDate ? '\n${at.month}/${at.day}' : ''}',
+        timeLabels?[i] ??
+            '${residentChartTime(times[i]!, seconds: _showSeconds(times))}${crossesDate ? '\n${at.month}/${at.day}' : ''}',
         Offset(x, bottom + 12),
         muted,
         11 * scale,
@@ -298,6 +309,7 @@ class _ResidentTrendPainter extends CustomPainter {
       old.scale != scale ||
       old.bars != bars ||
       old.maximumGap != maximumGap ||
+      old.timeLabels != timeLabels ||
       old.format != format ||
       old.direction != direction;
 }

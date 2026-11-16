@@ -11,6 +11,8 @@ import 'notification_registration_controller.dart';
 import '../services/sos_drafts.dart';
 import 'sos_controller.dart';
 import 'forecast_controller.dart';
+import '../core/release_configuration.dart';
+import 'rain_forecast_controller.dart';
 import 'hybrid_projection_controller.dart';
 import 'monitoring_controller.dart';
 import 'community_alert_controller.dart';
@@ -56,7 +58,11 @@ class AppController extends ChangeNotifier {
     unawaited(capabilities.refresh());
     unawaited(buildInfo.refresh());
     sos = SosController(auth, storage: sosStorage);
-    forecasts = ForecastController(auth);
+    forecasts = ForecastController(
+      auth,
+      localDefense: ReleaseConfiguration.localDepthForecastsEnabled,
+    );
+    rainForecast = RainForecastController(auth);
     hybrid = HybridProjectionController(auth);
     monitoring = MonitoringController(auth, now: observationClock)
       ..addListener(_monitoringChanged);
@@ -101,6 +107,7 @@ class AppController extends ChangeNotifier {
       unawaited(preferences.setOwner(null));
       sos.setOwner(null);
       forecasts.setOwner(null);
+      rainForecast.setOwner(null);
       hybrid.setOwner(null);
       monitoring.setOwner(null);
       communityAlerts.setOwner(null);
@@ -218,6 +225,7 @@ class AppController extends ChangeNotifier {
   }
 
   late final ForecastController forecasts;
+  late final RainForecastController rainForecast;
   late final HybridProjectionController hybrid;
   late final MonitoringController monitoring;
   late final CommunityAlertController communityAlerts;
@@ -256,6 +264,7 @@ class AppController extends ChangeNotifier {
     if (_disposed || generation != _accountGeneration) return;
     sos.setOwner(account.id);
     forecasts.setOwner(account.id);
+    rainForecast.setOwner(account.id);
     hybrid.setOwner(account.id);
     monitoring.setOwner(account.id);
     communityAlerts.setOwner(account.id);
@@ -322,6 +331,7 @@ class AppController extends ChangeNotifier {
       unawaited(preferences.setOwner(null));
       sos.setOwner(null);
       forecasts.setOwner(null);
+      rainForecast.setOwner(null);
       hybrid.setOwner(null);
       monitoring.setOwner(null);
       communityAlerts.setOwner(null);
@@ -353,6 +363,7 @@ class AppController extends ChangeNotifier {
     unawaited(preferences.setOwner(null));
     sos.setOwner(null);
     forecasts.setOwner(null);
+    rainForecast.setOwner(null);
     hybrid.setOwner(null);
     monitoring.setOwner(null);
     communityAlerts.setOwner(null);
@@ -372,11 +383,15 @@ class AppController extends ChangeNotifier {
     monitoring.setForeground(value);
     hybrid.setForeground(value);
     forecasts.setForeground(value);
+    rainForecast.setForeground(value);
     communityAlerts.setForeground(value);
     notices.setForeground(value);
     resources.setForeground(value);
     // Pick up a tracking assignment granted while the app was in the background.
-    if (value && user?.role == 'resident' && !auth.offlineReader && !tracking.tracking) {
+    if (value &&
+        user?.role == 'resident' &&
+        !auth.offlineReader &&
+        !tracking.tracking) {
       unawaited(tracking.refresh());
     }
   }
@@ -400,6 +415,7 @@ class AppController extends ChangeNotifier {
     auth.onReaderChanged = null;
     sos.dispose();
     forecasts.dispose();
+    rainForecast.dispose();
     hybrid.dispose();
     monitoring.removeListener(_monitoringChanged);
     monitoring.dispose();
@@ -437,6 +453,7 @@ class AppController extends ChangeNotifier {
     if (selected != null) {
       hybrid.selectStation(selected.id);
       forecasts.selectStation(selected.id);
+      rainForecast.selectStation(selected.id);
     }
     notifyListeners();
   }

@@ -430,7 +430,7 @@ void main() {
           'Area advisories',
           'WATER DEPTH',
           'Water level',
-          'Forecast',
+          'Depth forecast',
         ];
         for (var i = 1; i < headings.length; i++) {
           expect(

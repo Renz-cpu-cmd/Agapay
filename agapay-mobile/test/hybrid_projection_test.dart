@@ -166,7 +166,7 @@ void main() {
         );
         await tester.pump();
         expect(find.text('Water level'), findsOneWidget);
-        expect(find.text('Forecast'), findsOneWidget);
+        expect(find.text('Depth forecast'), findsOneWidget);
         expect(find.text('Rainfall'), findsOneWidget);
         expect(find.text('ML Configuration & Evaluation →'), findsNothing);
         expect(tester.takeException(), isNull);

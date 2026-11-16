@@ -1,4 +1,5 @@
 import '../../core/ui.dart';
+import '../../widgets/common/weather_credits.dart';
 import 'privacy_screen.dart';
 import '../../widgets/common/alert_subscriptions.dart';
 import '../../navigation/app_routes.dart';
@@ -260,6 +261,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     tx(
                       'Community Flood Early-Warning System for Urdaneta City, Pangasinan.',
                     ),
+                    const WeatherCredits(),
                   ],
                 ),
                 child: _setting(

@@ -33,12 +33,30 @@ class SosReceiptCard extends StatelessWidget {
             header: true,
             child: tx('Request status', size: 20, weight: 700),
           ),
-          tx('REQUEST RECEIVED', weight: 800, color: context.colors.link),
-          const Text('Received by AGAPAY · dispatch unconfirmed'),
+          tx(
+            item.status == 'RESOLVED'
+                ? 'RESOLVED'
+                : item.officerReady
+                ? (current ? 'APPROVED' : 'LAST KNOWN · APPROVED')
+                : 'REQUEST RECEIVED',
+            weight: 800,
+            color: context.colors.link,
+          ),
+          Text(
+            item.status == 'RESOLVED'
+                ? 'Request closed'
+                : item.officerReady
+                ? (current
+                      ? 'Admin confirmed an officer is ready'
+                      : 'Officer readiness needs rechecking')
+                : 'Waiting for an available officer',
+          ),
           SelectableText('Request reference: ${item.requestId}'),
           Text('Received ${sosTime(item.createdAt)}'),
-          Text('${current ? 'Status' : 'Last known'}: ${item.status}'),
-          if (item.acknowledgedAt != null)
+          Text('${current ? 'Status' : 'Last known'}: ${item.displayStatus}'),
+          if (item.officerReady)
+            Text('Confirmed ${sosTime(item.officerReadyConfirmedAt!)}'),
+          if (!item.officerReady && item.acknowledgedAt != null)
             Text(
               'Review recorded: ${item.acknowledgedBy ?? 'Staff identity unavailable'} · ${sosTime(item.acknowledgedAt!)}',
             ),

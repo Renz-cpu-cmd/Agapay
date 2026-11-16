@@ -4,6 +4,7 @@ import '../../core/ui.dart';
 import 'monitoring_cards.dart';
 import 'resident_trend_chart.dart';
 import '../../models/prediction.dart';
+import 'forecast_info.dart';
 
 /// Real elapsed-time coordinates. Unknown or reordered times cannot imply a trend.
 List<double>? elapsedFractions(List<DateTime?> times) {
@@ -326,22 +327,35 @@ class HybridForecastTrendPanel extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SectionHeader('Forecast', icon: Icons.auto_graph_rounded),
+              Row(
+                children: [
+                  const Expanded(
+                    child: SectionHeader(
+                      'Depth forecast',
+                      icon: Icons.auto_graph_rounded,
+                    ),
+                  ),
+                  ForecastInfoButton(localDepth: forecast.localDefense),
+                ],
+              ),
               if (available) ...[
                 ResidentTrendChart(
                   values: data!.points.map((p) => p.waterDepthCm).toList(),
                   times: data.points.map((p) => p.targetAt).toList(),
                   unit: 'cm',
                   maximumGap: const Duration(minutes: 31),
-                  formatValue: (v) => forecastDepth(v, resolution),
+                  formatValue: forecast.localDefense
+                      ? (v) => '≈${v.toStringAsFixed(1)}'
+                      : (v) => forecastDepth(v, resolution),
                 ),
-                tx('Estimate', size: 11, color: context.colors.muted),
               ] else
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 26),
                   child: tx(
                     forecast.expired
                         ? 'Forecast out of date'
+                        : data?.status == 'not_trained'
+                        ? 'Unavailable'
                         : 'Forecast unavailable',
                     align: TextAlign.center,
                     size: 13,

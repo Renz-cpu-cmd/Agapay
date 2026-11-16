@@ -69,6 +69,7 @@ void main() {
       expect(places.map((s) => s.name), ['UCNHS', 'UCU']);
       expect(places.first.latitude, 15.9776252);
       expect(places.last.longitude, 120.5601377);
+      expect(places.map((s) => s.capacityLabel), ['—/300', '—/200']);
       expect(
         places.every(
           (s) => s.status(DateTime.now(), cached: true) == 'Unconfirmed',
@@ -87,6 +88,21 @@ void main() {
         ResponseResource.fromJson(raw),
       ]).last;
       expect(ucu.canNavigate(DateTime.now(), cached: true), isFalse);
+    },
+  );
+
+  test(
+    'known nominal capacity never implies checked occupancy or availability',
+    () {
+      final raw = resource()..['id'] = 'UCU';
+      (raw['data'] as Map)['capacity'] = 200;
+      (raw['data'] as Map)['occupancy'] = null;
+      final shelter = ShelterDestination.fromResources([
+        ResponseResource.fromJson(raw),
+      ]).last;
+      expect(shelter.capacityLabel, '—/200');
+      expect(shelter.status(DateTime.now(), cached: false), 'Unconfirmed');
+      expect(shelter.canNavigate(DateTime.now(), cached: false), isFalse);
     },
   );
 

@@ -10,11 +10,15 @@ class ShelterDestination {
     required this.address,
     required this.latitude,
     required this.longitude,
+    this.ownerValidatedCapacity,
     this.resource,
   });
   final String id, name, fullName, address;
   final double latitude, longitude;
   final ResponseResource? resource;
+  // Owner validated these nominal capacities on 2026-11-15. This is not an
+  // occupancy check; live availability still requires the reviewed staff feed.
+  final int? ownerValidatedCapacity;
 
   // The only mapped gate on each OSM campus boundary, read 2026-11-14:
   // UCNHS: node/7669312027, UCU: node/6503317169. Owner chose main entrances.
@@ -26,6 +30,7 @@ class ShelterDestination {
       address: 'High School Drive, San Vicente West',
       latitude: 15.9776252,
       longitude: 120.5628442,
+      ownerValidatedCapacity: 300,
     ),
     ShelterDestination(
       id: 'UCU',
@@ -34,6 +39,7 @@ class ShelterDestination {
       address: 'Urdaneta–Manaoag Road, San Vicente West',
       latitude: 15.9817381,
       longitude: 120.5601377,
+      ownerValidatedCapacity: 200,
     ),
   ];
 
@@ -57,6 +63,7 @@ class ShelterDestination {
             address: destination.address,
             latitude: destination.latitude,
             longitude: destination.longitude,
+            ownerValidatedCapacity: destination.ownerValidatedCapacity,
             resource: row,
           );
         }(),
@@ -106,7 +113,7 @@ class ShelterDestination {
   }
 
   String get capacityLabel =>
-      '${_count('occupancy') ?? '—'}/${_count('capacity') ?? '—'}';
+      '${_count('occupancy') ?? '—'}/${_count('capacity') ?? ownerValidatedCapacity ?? '—'}';
 
   String status(DateTime now, {required bool cached}) {
     final row = resource;
@@ -114,6 +121,9 @@ class ShelterDestination {
     if (cached ||
         row.verification(now) != 'verified' ||
         !row.capacityCurrent(now)) {
+      return 'Unconfirmed';
+    }
+    if (_count('occupancy') == null || _count('capacity') == null) {
       return 'Unconfirmed';
     }
     return switch (row.state) {

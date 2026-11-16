@@ -20,6 +20,7 @@ class SosController extends ChangeNotifier {
   String pendingState = 'none';
   DateTime? queuedAt, lastAttemptAt;
   bool fromCache = false;
+  bool practiceOnly = true;
   Map<String, dynamic>? _lastReceipt;
   List<SosRequest> items = [];
   int total = 0, _limit = 50;
@@ -46,6 +47,7 @@ class SosController extends ChangeNotifier {
     queuedAt = null;
     lastAttemptAt = null;
     fromCache = false;
+    practiceOnly = true;
     _lastReceipt = null;
     locationConflicts.clear();
     syncedAt = null;
@@ -102,6 +104,7 @@ class SosController extends ChangeNotifier {
           return;
         }
         count = data['total'] as int;
+        practiceOnly = data['practice_only'] != false;
         next.addAll(
           (data['items'] as List).map(
             (e) => SosRequest.fromJson(e as Map<String, dynamic>),
@@ -199,7 +202,11 @@ class SosController extends ChangeNotifier {
     sending = true;
     error = null;
     if (pending == null) {
-      pending = {...fields, 'request_id': _reference()};
+      pending = {
+        ...fields,
+        'request_id': _reference(),
+        'request_mode': practiceOnly ? 'practice' : 'resident',
+      };
       queuedAt = DateTime.now().toUtc();
       lastAttemptAt = null;
     }
