@@ -19,6 +19,23 @@ class ResourceContact(AccountInput):
     hours: str = Field(min_length=3,max_length=150)
 
 
+class ShelterSupplies(AccountInput):
+    tents: int | None = Field(default=None, ge=0, le=100000, strict=True)
+    food_packs: int | None = Field(default=None, ge=0, le=100000, strict=True)
+    family_kits: int | None = Field(default=None, ge=0, le=100000, strict=True)
+    tents_status: Literal['in_stock','out_of_stock','unknown'] | None = None
+    food_packs_status: Literal['in_stock','out_of_stock','unknown'] | None = None
+    family_kits_status: Literal['in_stock','out_of_stock','unknown'] | None = None
+
+    @model_validator(mode='after')
+    def consistent_stock(self):
+        for key in ('tents','food_packs','family_kits'):
+            count,status=getattr(self,key),getattr(self,key+'_status')
+            if count is not None and ((status=='out_of_stock' and count>0) or (status=='in_stock' and count==0)):
+                raise ValueError('Stock status conflicts with its recorded count')
+        return self
+
+
 class ShelterData(AccountInput):
     name: str = Field(min_length=3,max_length=150)
     address: Text
@@ -28,6 +45,8 @@ class ShelterData(AccountInput):
     capacity: int | None = Field(default=None,ge=0,le=100000)
     occupancy: int | None = Field(default=None,ge=0,le=100000)
     capacity_observed_at: datetime | None = None
+    supplies: ShelterSupplies | None = None
+    supplies_observed_at: datetime | None = None
     wheelchair_accessible: bool | None = None
     services: list[str] = Field(default_factory=list,max_length=20)
     access_constraints: Text
@@ -36,11 +55,13 @@ class ShelterData(AccountInput):
 
     @model_validator(mode='after')
     def times(self):
-        for value in (self.activated_at,self.capacity_observed_at):
+        for value in (self.activated_at,self.capacity_observed_at,self.supplies_observed_at):
             if value is not None and value.tzinfo is None: raise ValueError('Resource timestamps require a timezone')
         if self.state!='inactive' and self.activated_at is None: raise ValueError('Active/full shelter needs its recorded activation time')
         if (self.capacity is not None or self.occupancy is not None) and self.capacity_observed_at is None:
             raise ValueError('Capacity/occupancy needs an observation time')
+        if self.supplies is not None and any(v is not None and v!='unknown' for v in self.supplies.model_dump().values()) and self.supplies_observed_at is None:
+            raise ValueError('Supply inventory needs an observation time')
         if any(len(s.strip())<2 or len(s)>100 for s in self.services): raise ValueError('Invalid service label')
         return self
 

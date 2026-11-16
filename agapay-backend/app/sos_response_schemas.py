@@ -63,7 +63,7 @@ class StartDrill(AccountInput):
 
 class ResponseAction(AccountInput):
     expected_version: int = Field(ge=1)
-    action: Literal['assign', 'contact_attempt', 'accept', 'depart', 'arrive', 'handoff', 'unavailable', 'close', 'correlate', 'review_escalation']
+    action: Literal['assign', 'contact_attempt', 'confirm_dispatch', 'accept', 'depart', 'arrive', 'handoff', 'unavailable', 'close', 'correlate', 'review_escalation']
     reason: Reason
     responder_id: int | None = Field(default=None, ge=1)
     incident_id: int | None = Field(default=None, ge=1)

@@ -3,6 +3,7 @@ from app.identity_models import MutationAudit
 
 ACCOUNT_FIELDS = ('id', 'name', 'email', 'phone', 'barangay', 'role', 'is_active', 'version')
 SAFE_KEYS = set(ACCOUNT_FIELDS) | {
+    'request_id', 'officer_ready_confirmed',
     'state', 'status', 'revision', 'identity_version', 'station_name', 'latitude', 'longitude',
     'sensor_height_cm', 'threshold_advisory_cm', 'threshold_warning_cm', 'threshold_evacuate_cm',
     'device_id', 'coordinates_verified', 'reference_datum', 'calibration_note', 'source_class', 'stream',

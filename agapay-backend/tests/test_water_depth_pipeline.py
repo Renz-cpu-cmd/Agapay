@@ -28,6 +28,14 @@ def rewrite(path,card,rows):
         writer=csv.DictWriter(output,fieldnames=list(rows[0]));writer.writeheader();writer.writerows(rows)
     card['dataset_sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
 
+
+def test_physical_bench_evidence_is_evaluable_but_cannot_authorize_field_forecast():
+    bundle=candidate(source='physical_bench')
+    card,report=water_depth.validate_bundle(bundle)
+    assert card.source_class=='physical_bench' and report['model']['30']['count']>0
+    with pytest.raises(ValueError,match='physical bench'):
+        water_depth.validate_bundle(bundle,approval=True)
+
 def test_offline_training_exact_targets_baselines_and_no_automatic_registration(tmp_path,monkeypatch,capsys):
     path,card,_=dataset(tmp_path);card_path=tmp_path/'card.json';card_path.write_text(json.dumps(card),encoding='utf-8');output=tmp_path/'candidate.json'
     monkeypatch.setattr(sys,'argv',['water_depth','--csv',str(path),'--card',str(card_path),'--output',str(output)])

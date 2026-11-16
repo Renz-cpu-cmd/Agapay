@@ -90,7 +90,7 @@ def validate_bundle(bundle,*,approval=False):
     if approval:
         if card.training_cutoff>datetime.now(timezone.utc):raise ValueError('Training cutoff cannot be in the future')
         if any(stamp(case['origin'])+timedelta(minutes=90)>datetime.now(timezone.utc) for case in cases):raise ValueError('Withheld future targets must already have been observed')
-        if card.source_class!='physical_field':raise ValueError('Synthetic data cannot authorize an operational adapter')
+        if card.source_class!='physical_field':raise ValueError('Synthetic or physical bench data cannot authorize an operational adapter')
         if len(test_ids)<3 or len(train_ids)<3 or len(cases)<30:raise ValueError('At least three real training and withheld events and 30 test origins are required')
         for case in cases:
             if any(not 0<=v<=1000 for v in values(bundle['weights'],case['features'])):raise ValueError('Held-out model outputs exceed supported range')
@@ -100,7 +100,7 @@ def validate_bundle(bundle,*,approval=False):
             raise ValueError('Decision uncertainty/release gate failed: '+('; '.join(decision['reasons']) if decision else 'Separate calibration events and reviewed decision policy required'))
     return card,report
 
-def prepare(csv_path,card):
+def prepare(csv_path,card,*,allow_incomplete=False):
     """Explicit event split, exact targets, deployment-time feature availability."""
     if csv_path.stat().st_size>100*1024*1024:raise ValueError('Dataset exceeds 100 MiB offline preparation budget')
     raw=csv_path.read_bytes()
@@ -150,7 +150,8 @@ def prepare(csv_path,card):
             last_origin=origin['at']
             examples[partition].append(dict(event_id=identity,origin=origin['at'].isoformat(),available_at=origin['available'].isoformat(),configuration_hash=card.configuration_hash,
                 features=x,targets=[r['depth'] for r in future],storm_intensity=origin.get('storm_intensity') or 'unavailable_not_validated',missingness_regime='complete_usable'))
-    if len(examples['train'])<12 or not examples['test']:raise ValueError('Insufficient complete causal train/test examples')
+    if not allow_incomplete and (len(examples['train'])<12 or not examples['test']):
+        raise ValueError('Insufficient complete causal train/test examples: '+', '.join(f'{name}={len(rows)}' for name,rows in examples.items()))
     return examples,train_events
 
 def main():

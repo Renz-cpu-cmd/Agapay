@@ -73,7 +73,7 @@ def test_verification_expiry_full_capacity_unknown_and_withdrawal(client,registr
     access,resident=registry
     row=save(client,access)
     row=verify(client,access,row).json()
-    assert row['verification']=='verified' and row['route_candidate']
+    assert row['verification']=='verified' and not row['route_candidate']
     assert row['data']['capacity'] is None and not row['capacity_current']
     assert row['route_safety']=='not_established'
     data=body();data.update(expected_version=row['version']);data['data'].update(capacity=10,occupancy=10,capacity_observed_at=(utc_now()-timedelta(hours=1)).isoformat())
@@ -88,6 +88,79 @@ def test_verification_expiry_full_capacity_unknown_and_withdrawal(client,registr
     r=verify(client,access,row,action='withdraw')
     assert r.status_code==200 and r.json()['verification']=='withdrawn'
     assert client.get(URL,headers=resident).json()['items'][0]['verification']=='withdrawn'
+
+
+def test_admin_inventory_updates_resident_capacity_without_exposing_supplies(client,registry):
+    access,resident=registry
+    data=body('UCU');data['data'].update(capacity=100,occupancy=4,capacity_observed_at=utc_now().isoformat(),
+        supplies=dict(tents=0,food_packs=40,family_kits=None),supplies_observed_at=utc_now().isoformat())
+    row=save(client,access,data)
+    assert client.get(URL,headers=resident).json()['items']==[]
+    row=verify(client,access,row).json()
+    assert row['route_candidate'] and row['capacity_current']
+    assert row['data']['supplies']['tents']==0
+    published=client.get(URL,headers=resident).json()['items'][0]
+    assert published['data']['occupancy']==4 and published['data']['capacity']==100
+    assert 'supplies' not in published['data'] and 'supplies_observed_at' not in published['data']
+    data['expected_version']=row['version'];data['data']['occupancy']=100
+    row=save(client,access,data)
+    assert not client.get(URL,headers=resident).json()['items'][0]['route_candidate']
+    row=verify(client,access,row).json()
+    assert row['effective_state']=='full' and not row['route_candidate']
+    revision=client.get(URL+'/UCU/revisions',headers=access).json()[0]
+    assert revision['snapshot']['data']['supplies']['food_packs']==40
+    assert client.get(URL+'/UCU/revisions',headers=resident).status_code==403
+
+
+def test_stock_status_without_invented_counts_is_staff_only_and_does_not_establish_capacity(client,registry):
+    access,resident=registry
+    data=body('UCU');data['data'].update(capacity=200,occupancy=None,capacity_observed_at=utc_now().isoformat(),
+        supplies=dict(tents_status='in_stock',food_packs_status='out_of_stock',family_kits_status='unknown'),
+        supplies_observed_at=utc_now().isoformat())
+    row=verify(client,access,save(client,access,data)).json()
+    assert row['data']['supplies']['tents'] is None
+    assert row['data']['supplies']['tents_status']=='in_stock'
+    assert not row['route_candidate']
+    published=client.get(URL,headers=resident).json()['items'][0]
+    assert published['data']['capacity']==200 and published['data']['occupancy'] is None
+    assert 'supplies' not in published['data'] and 'supplies_observed_at' not in published['data']
+    data['expected_version']=row['version'];data['data']['occupancy']=200
+    row=verify(client,access,save(client,access,data)).json()
+    assert row['effective_state']=='full' and not row['route_candidate']
+
+
+@pytest.mark.parametrize('supplies',[
+    {'tents_status':'available'}, {'food_packs_status':'in_stock','food_packs':0},
+    {'family_kits_status':'out_of_stock','family_kits':1},
+])
+def test_invalid_or_contradictory_stock_status_is_rejected(client,registry,supplies):
+    access,_=registry;data=body();data['data'].update(supplies=supplies,supplies_observed_at=utc_now().isoformat())
+    assert client.post(URL,headers=access,json=data).status_code==422
+
+
+def test_known_stock_requires_a_check_time_but_unknown_stock_does_not(client,registry):
+    access,_=registry;data=body();data['data']['supplies']={'tents_status':'in_stock'}
+    assert client.post(URL,headers=access,json=data).status_code==422
+    data['data']['supplies']={'tents_status':'unknown'}
+    assert client.post(URL,headers=access,json=data).status_code==200
+
+
+@pytest.mark.parametrize('minutes',[-31,0.5])
+def test_old_or_future_occupancy_is_not_an_available_route(client,registry,minutes):
+    access,resident=registry
+    data=body();data['data'].update(capacity=100,occupancy=4,capacity_observed_at=(utc_now()+timedelta(minutes=minutes)).isoformat())
+    row=verify(client,access,save(client,access,data)).json()
+    assert row['verification']=='verified' and not row['capacity_current'] and not row['route_candidate']
+    assert not client.get(URL,headers=resident).json()['items'][0]['route_candidate']
+
+
+@pytest.mark.parametrize('supplies,at',[
+    ({'tents':1},None),({'food_packs':-1},'2026-11-14T00:00:00Z'),
+    ({'family_kits':1.5},'2026-11-14T00:00:00Z'),({'tents':1},'2026-11-14T00:00:00'),
+])
+def test_supply_counts_require_valid_whole_counts_and_timestamp(client,registry,supplies,at):
+    access,_=registry;data=body();data['data'].update(supplies=supplies,supplies_observed_at=at)
+    assert client.post(URL,headers=access,json=data).status_code==422
 
 
 def test_edit_verify_cas_immutable_revision_and_actor_audit(client,registry):

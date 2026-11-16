@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     environment: Literal['development','testing','production'] = "development"
     database_url: str = Field(default="sqlite:///./agapay_dev.db", repr=False)
     session_days: int = 7
+    # Rehearsals remain practice by default. Real requests still use manual admin
+    # confirmation only; this setting never sends calls/messages or dispatches.
+    sos_practice_only: bool = True
     cors_origins: list[str] = ["http://localhost:8080", "http://127.0.0.1:8080"]
     prediction_preview_enabled: bool = True
     hybrid_projection_enabled: bool = True

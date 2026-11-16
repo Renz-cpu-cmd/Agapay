@@ -39,7 +39,11 @@ def listing(kind:str=Query('shelter',pattern='^(shelter|road|preparedness)$'),mo
             conditions.append(cast(ResponseResource.area_ids,JSONB).contains([area_id]))
     total=db.scalar(select(func.count()).select_from(ResponseResource).where(*conditions))
     rows=db.scalars(select(ResponseResource).where(*conditions).order_by(ResponseResource.id).offset(offset).limit(limit))
-    return dict(items=[service.read(db,r) for r in rows],total=total,
+    items=[service.read(db,r) for r in rows]
+    if user.role=='resident':
+        for item in items:
+            item['data']={k:v for k,v in item['data'].items() if k not in ('supplies','supplies_observed_at')}
+    return dict(items=items,total=total,
         generated_at=utc_now(),has_more=offset+limit<total,road_coverage='partial_source_inventory_not_proof_of_open_roads')
 
 

@@ -105,6 +105,14 @@ class _Prefetch:
 
 def monitoring_snapshot(db: Session, *, stale_after_seconds: int, history_limit: int,
                         now: datetime | None = None, settings=None, station_ids=None) -> MonitoringSnapshot:
+    # Python sqlite3's legacy mode does not BEGIN for SELECT, even inside a
+    # SQLAlchemy Session transaction. Pin all prefetches to one read snapshot:
+    # a packet committed between latest/valid/config queries must not mix rows
+    # and manufacture a retained depth. Preserve an existing write transaction.
+    if db.get_bind().dialect.name == 'sqlite':
+        connection = db.connection()
+        if not connection.connection.driver_connection.in_transaction:
+            connection.exec_driver_sql('BEGIN')
     settings = settings or get_settings()
     checked_at = _utc(now) or datetime.now(timezone.utc)
     result = []

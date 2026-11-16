@@ -321,7 +321,7 @@ def test_mqtt_callback_and_http_share_episode_and_duplicate_handling(client, sta
     monkeypatch.setitem(sys.modules, "paho", SimpleNamespace(mqtt=SimpleNamespace(client=mqtt)))
     monkeypatch.setitem(sys.modules, "paho.mqtt", SimpleNamespace(client=mqtt))
     monkeypatch.setitem(sys.modules, "paho.mqtt.client", mqtt)
-    subscriber = start_mqtt_subscriber(Settings(mqtt_username="test-backend", mqtt_password="test-broker-only", mqtt_tls=False))
+    subscriber = start_mqtt_subscriber(Settings(mqtt_username="test-backend", mqtt_password="test-broker-only", mqtt_tls=False, forecast_downlink_enabled=False))
     token = device_token(station)
     def deliver(sequence, depth):
         message = SimpleNamespace(topic=f"agapay/stations/{station}/telemetry",

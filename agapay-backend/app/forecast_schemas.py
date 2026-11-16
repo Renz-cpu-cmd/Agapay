@@ -12,7 +12,7 @@ class ModelCard(Contract):
     units:Literal['cm']='cm'
     datum:str=Field(min_length=3,max_length=200)
     configuration_hash:str=Field(pattern=r'^[a-f0-9]{64}$')
-    source_class:Literal['physical_field','synthetic_fixture']
+    source_class:Literal['physical_field','physical_bench','synthetic_fixture']
     data_license:str=Field(min_length=5,max_length=1000)
     provenance:str=Field(min_length=10,max_length=2000)
     calibration_history:str=Field(min_length=10,max_length=2000)

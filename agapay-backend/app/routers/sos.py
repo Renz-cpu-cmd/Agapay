@@ -1,4 +1,3 @@
-import hashlib
 from datetime import timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -12,6 +11,9 @@ from app.services.accounts import current_user
 from app.sos_response_models import SosDrillResponse
 from app.services.sos_concurrency import claim, conflict
 from app.sos_schemas import SosCreate, SosLocationUpdate, SosPage, SosRead, SosTransition, Status
+from app.config import get_settings
+from app.services.sos_acknowledgement import ACTION, payload_digest, read_one, read_many
+from app.services.mutation_audit import record
 
 router = APIRouter(prefix="/api/sos", tags=["SOS (practice)"])
 
@@ -47,26 +49,28 @@ def create(payload: SosCreate, response: Response, user: User = Depends(current_
     lock_account(db, user.id); db.refresh(user)
     if not user.is_active or user.role != 'resident':
         raise HTTPException(403, 'Resident account is no longer authorized')
-    digest = hashlib.sha256(payload.model_dump_json().encode()).hexdigest()
+    digest = payload_digest(payload)
     lookup = select(SosRequest).where(SosRequest.user_id == user.id, SosRequest.request_id == str(payload.request_id))
 
     def replay(item):
         if item.payload_hash != digest:
             raise HTTPException(409, "This request reference was already used with different details.")
         response.status_code = 200
-        return item
+        return read_one(db, item)
 
     existing = db.scalar(lookup)
     if existing:
         return replay(existing)
+    if payload.request_mode == 'resident' and get_settings().sos_practice_only:
+        raise HTTPException(422, 'Resident SOS is not enabled on this rehearsal server. Review the request mode.')
     if payload.location_recorded_at is not None:
         age = utc_now() - payload.location_recorded_at
         if age > timedelta(minutes=10) or age < -timedelta(minutes=1):
             raise HTTPException(422, "Refresh your GPS location before sending, or enter the location manually.")
-    data = payload.model_dump(exclude={"request_id"})
+    data = payload.model_dump(exclude={"request_id", "request_mode"})
     item = SosRequest(**data, request_id=str(payload.request_id), payload_hash=digest,
                       user_id=user.id, resident_name=user.name, phone=user.phone, barangay=user.barangay,
-                      practice=True)
+                      practice=payload.request_mode == 'practice')
     db.add(item)
     try:
         db.commit()
@@ -77,7 +81,7 @@ def create(payload: SosCreate, response: Response, user: User = Depends(current_
             return replay(existing)
         raise
     db.refresh(item)
-    return item
+    return read_one(db, item)
 
 
 @router.get("", response_model=SosPage)
@@ -89,7 +93,8 @@ def list_requests(status: Status | None = None, limit: int = Query(50, ge=1, le=
     conditions = scope + ([SosRequest.status == status] if status else [])
     total = sum(counts.values()) if status is None else counts[status]
     items = db.scalars(select(SosRequest).where(*conditions).order_by(SosRequest.id.desc()).offset(offset).limit(limit)).all()
-    return SosPage(items=items, total=total, counts=counts)
+    return SosPage(items=read_many(db, items), total=total, counts=counts,
+                   practice_only=get_settings().sos_practice_only)
 
 
 @router.post('/receipt')
@@ -98,14 +103,14 @@ def receipt(payload:SosCreate,user:User=Depends(current_user),db:Session=Depends
     if user.role!='resident':raise HTTPException(403,'Resident access required')
     item=db.scalar(select(SosRequest).where(SosRequest.user_id==user.id,SosRequest.request_id==str(payload.request_id)))
     if item is None:return {'receipt':'unseen','item':None}
-    if item.payload_hash!=hashlib.sha256(payload.model_dump_json().encode()).hexdigest():
+    if item.payload_hash!=payload_digest(payload):
         return {'receipt':'conflict','item':None,'message':'Reference exists with different submitted details. Refresh and manually review; do not overwrite.'}
-    return {'receipt':'received','item':SosRead.model_validate(item)}
+    return {'receipt':'received','item':read_one(db, item)}
 
 
 @router.get("/{sos_id}", response_model=SosRead)
 def get_request(sos_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    return visible(db, user, sos_id)
+    return read_one(db, visible(db, user, sos_id))
 
 
 @router.patch("/{sos_id}/location", response_model=SosRead)
@@ -135,7 +140,7 @@ def update_location(sos_id: int, payload: SosLocationUpdate,
             if same_fix:
                 if not replay_fix(db, item, payload, user.id):
                     conflict(db, item)
-                return item
+                return read_one(db, item)
             conflict(db, item, "A different location was already recorded at this time. Refresh the request.")
     age = utc_now() - payload.location_recorded_at
     if age > timedelta(minutes=2) or age < -timedelta(minutes=1):
@@ -148,11 +153,11 @@ def update_location(sos_id: int, payload: SosLocationUpdate,
                        location_recorded_at=payload.location_recorded_at, location_source='gps'))
     except HTTPException as exc:
         if exc.status_code == 409 and replay_fix(db, item, payload, user.id):
-            return item
+            return read_one(db, item)
         raise
     db.commit()
     db.refresh(item)
-    return item
+    return read_one(db, item)
 
 
 @router.patch("/{sos_id}", response_model=SosRead)
@@ -160,8 +165,36 @@ def transition(sos_id: int, payload: SosTransition, user: User = Depends(current
     if user.role not in ("admin", "officer"):
         raise HTTPException(403, "Staff access is required to update SOS status.")
     item = visible(db, user, sos_id)
+    if payload.status == 'ACKNOWLEDGED' and not item.practice:
+        if user.role != 'admin':
+            raise HTTPException(403, 'Administrator acknowledgement required')
+        if not payload.officer_ready_confirmed:
+            raise HTTPException(422, 'Confirm an externally arranged officer is ready before acknowledging')
+    if payload.officer_ready_confirmed:
+        if payload.status != 'ACKNOWLEDGED':
+            raise HTTPException(422, 'Officer readiness belongs to acknowledgement only')
+        if user.role != 'admin':
+            raise HTTPException(403, 'Only the administrator can confirm an externally arranged officer is ready')
+        current = read_one(db, item)
+        if current.officer_ready_confirmed:
+            return current
+        if current.has_response_drill:
+            conflict(db, item, 'Historical drill retained. Use a new request for the manual officer-ready workflow.')
+        if item.status not in ('ACTIVE', 'ACKNOWLEDGED'):
+            conflict(db, item, 'This request is already closed. Refresh before confirming.')
+        before = item.status
+        fields = {'status': 'ACKNOWLEDGED'}
+        if item.status == 'ACTIVE':
+            fields.update(acknowledged_by=user.id, acknowledged_by_name=user.name, acknowledged_at=utc_now())
+        claim(db, item, payload.expected_version, conditions=(SosRequest.status == before,), fields=fields)
+        record(db, user, 'sos', item.id, ACTION,
+               'Administrator confirmed an officer is ready after arrangements outside AGAPAY.',
+               before={'status': before}, after={'status': item.status, 'version': item.version,
+                   'request_id': item.request_id, 'officer_ready_confirmed': True})
+        db.commit();db.refresh(item)
+        return read_one(db, item)
     if item.status == payload.status:
-        return item  # Retrying never rewrites the original officer or timestamp.
+        return read_one(db, item)  # Retrying never rewrites the original officer or timestamp.
     if payload.status == 'RESOLVED' and db.get(SosDrillResponse, item.id):
         conflict(db, item, 'This request has a response drill. Record closure with a reason and evidence in its drill workflow.')
     expected = "ACTIVE" if payload.status == "ACKNOWLEDGED" else "ACKNOWLEDGED"
@@ -175,4 +208,4 @@ def transition(sos_id: int, payload: SosTransition, user: User = Depends(current
     claim(db, item, payload.expected_version, conditions=(SosRequest.status == expected,), fields=fields)
     db.commit()
     db.refresh(item)
-    return item
+    return read_one(db, item)

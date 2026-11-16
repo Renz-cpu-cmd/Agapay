@@ -165,6 +165,34 @@ def test_unavailable_primary_escalates_to_alternate_without_claiming_dispatch(cl
     assert action(client, drill, 'accept', drill['alternate'], reference='DRILL-alternate-accept').status_code == 200
 
 
+def test_admin_phone_confirmation_requires_connected_call_and_keeps_resident_evidence_private(client, drill):
+    action(client, drill, 'assign', responder_id=drill['primary_id'])
+    assert action(client, drill, 'confirm_dispatch', reference='TEST-confirm').status_code==409
+    action(client, drill, 'contact_attempt', channel='phone', outcome='no_answer', reference='TEST-no-answer')
+    assert action(client, drill, 'confirm_dispatch', reference='TEST-confirm').status_code==409
+    called=action(client, drill, 'contact_attempt', channel='phone', outcome='connected', reference='TEST-call')
+    assert called.json()['phase']=='ASSIGNED'
+    assert action(client, drill, 'confirm_dispatch', drill['primary'], reference='TEST-confirm').status_code==403
+    assert action(client, drill, 'confirm_dispatch').status_code==422
+    confirmed=action(client, drill, 'confirm_dispatch', reference='TEST-officer-confirmed')
+    assert confirmed.status_code==200 and confirmed.json()['phase']=='ACCEPTED'
+    assert action(client, drill, 'confirm_dispatch', reference='TEST-duplicate').status_code==409
+    public=client.get(f'/api/sos-response/{drill["item"]["id"]}',headers=drill['resident']).json()
+    assert not public['operational_enabled']
+    assert public['events'][-1]['action']=='confirm_dispatch'
+    assert 'officer confirmation by phone' in public['events'][-1]['message']
+    assert all('details' not in e and 'reason' not in e for e in public['events'])
+
+
+def test_new_officer_needs_new_connected_call_before_admin_confirmation(client, drill):
+    action(client, drill, 'assign', responder_id=drill['primary_id'])
+    action(client, drill, 'contact_attempt', channel='phone', outcome='connected', reference='TEST-first-call')
+    action(client, drill, 'handoff', responder_id=drill['alternate_id'])
+    assert action(client, drill, 'confirm_dispatch', reference='TEST-old-call').status_code==409
+    action(client, drill, 'contact_attempt', channel='phone', outcome='connected', reference='TEST-new-call')
+    assert action(client, drill, 'confirm_dispatch', reference='TEST-confirm-new-officer').json()['phase']=='ACCEPTED'
+
+
 def test_deadline_worker_is_bounded_durable_and_does_not_fabricate_arrival(client, drill):
     identity = drill['item']['id']
     action(client, drill, 'assign', responder_id=drill['primary_id'])

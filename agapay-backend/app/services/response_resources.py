@@ -26,7 +26,9 @@ def read(db,row):
         capacity_current=bool(capacity_at and timedelta(0)<=now-datetime.fromisoformat(capacity_at.replace('Z','+00:00'))<=timedelta(minutes=30))
         if data.get('capacity') is not None and data.get('occupancy') is not None and data['occupancy']>=data['capacity']:
             effective_state='full'
-        available=available and effective_state=='active'
+        available=(available and effective_state=='active' and capacity_current
+                   and data.get('capacity') is not None and data.get('occupancy') is not None
+                   and data['occupancy'] < data['capacity'])
     return dict(id=row.id,kind=row.kind,version=row.version,authority_id=row.authority_id,
         issuer_name=authority.name if authority else 'Issuer unavailable',area_ids=row.area_ids,
         area_names=[a.name if a else i for a,i in zip(areas,row.area_ids)],mode=row.mode,data=data,
@@ -94,7 +96,7 @@ def review(db,row,actor,payload):
         if not payload.expires_at or not now+timedelta(minutes=1)<=payload.expires_at<=now+timedelta(days=7):
             raise HTTPException(422,'Verification expiry must be 1 minute to 7 days in the future')
         if row.kind=='shelter':
-            for name in ('activated_at','capacity_observed_at'):
+            for name in ('activated_at','capacity_observed_at','supplies_observed_at'):
                 value=row.data.get(name)
                 if value and datetime.fromisoformat(value.replace('Z','+00:00'))>now+timedelta(minutes=1):
                     raise HTTPException(422,'Activation/capacity cannot claim a future observation')

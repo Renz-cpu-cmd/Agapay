@@ -74,6 +74,27 @@ def assess_input(history: PredictionInput):
 
 
 def predict_station(db: Session, station_id: str, predictor: Predictor, preview_allowed: bool) -> PredictionResponse:
+    return _predict_station(db, station_id, predictor, preview_allowed, LOOKBACK_MINUTES)
+
+
+def predict_bench_research(db: Session, station_id: str, predictor: Predictor) -> PredictionResponse:
+    """Prototype-only input window; same last-30-minute numerical features.
+
+    The extra five minutes establish the existing minimum span. Old flags outside
+    the actual feature history do not block this explicitly non-operational read.
+    Every invalid sample inside the window still withholds the complete result.
+    """
+    from app.device_config import current_configuration
+    card = getattr(predictor, 'bundle', {}).get('card', {})
+    configuration = current_configuration(db, station_id)
+    if (card.get('source_class') != 'physical_bench' or card.get('station_id') != station_id
+            or not configuration or configuration.validation_status != 'prototype'
+            or configuration.config_hash != card.get('configuration_hash')):
+        raise ValueError('Research history requires a matching prototype bench candidate')
+    return _predict_station(db, station_id, predictor, False, 35)
+
+
+def _predict_station(db: Session, station_id: str, predictor: Predictor, preview_allowed: bool, lookback_minutes: int) -> PredictionResponse:
     now = utc_now()
     trusted = select(Telemetry).join(TelemetryProvenance, TelemetryProvenance.telemetry_id == Telemetry.id).join(
         StationIdentity, StationIdentity.station_id == Telemetry.station_id).where(
@@ -84,7 +105,7 @@ def predict_station(db: Session, station_id: str, predictor: Predictor, preview_
         Telemetry.station_id == station_id,
         Telemetry.eligible_for_current.is_(True),
         Telemetry.received_at <= now,
-        Telemetry.recorded_at >= now - timedelta(minutes=LOOKBACK_MINUTES),
+        Telemetry.recorded_at >= now - timedelta(minutes=lookback_minutes),
     ).order_by(Telemetry.recorded_at.desc(), Telemetry.id.desc()).limit(3600)))
     rows.reverse()
     # Include the last known time even when there is no recent history.

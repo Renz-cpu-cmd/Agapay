@@ -1,7 +1,7 @@
 """Recorded drill actions; no transport calls and no operational activation switch."""
 from datetime import datetime, timedelta
 from fastapi import HTTPException
-from sqlalchemy import select, update
+from sqlalchemy import select, update, func
 from app.models import SosRequest, User, utc_now
 from app.sos_response_models import SosDrillPolicy, SosDrillResponse, SosDrillIncident, SosResponseEvent
 from app.services.sos_concurrency import claim, conflict
@@ -131,6 +131,23 @@ def act(db, item, actor, payload):
         if not payload.channel or not payload.outcome or not payload.reference:
             raise HTTPException(422, 'Record contact channel, outcome and an action reference')
         message = 'A drill contact attempt was recorded. It does not confirm dispatch.'
+    elif a == 'confirm_dispatch':
+        if actor.role != 'admin': raise HTTPException(403, 'Administrator call confirmation required')
+        if response.phase != 'ASSIGNED': raise HTTPException(409, 'Assign an officer before recording confirmation')
+        person = db.get(User, response.assigned_to) if response.assigned_to else None
+        if not person or person.role != 'officer' or not on_duty(db, response.policy, person.id, now):
+            raise HTTPException(409, 'Assigned officer needs current duty coverage')
+        assignment_version = db.scalar(select(func.max(SosResponseEvent.request_version)).where(
+            SosResponseEvent.sos_id == item.id, SosResponseEvent.action.in_(('assign','handoff','escalated')))) or 0
+        contact = db.scalar(select(SosResponseEvent).where(SosResponseEvent.sos_id == item.id,
+            SosResponseEvent.action == 'contact_attempt', SosResponseEvent.request_version > assignment_version)
+            .order_by(SosResponseEvent.id.desc()).limit(1))
+        if not contact or contact.details.get('channel') != 'phone' or contact.details.get('outcome') != 'connected' or contact.details.get('assigned_to') != person.id:
+            raise HTTPException(409, 'Record a connected phone call to the current officer first')
+        if not payload.reference: raise HTTPException(422, 'Record the officer confirmation reference')
+        response.phase, response.attention = 'ACCEPTED', 'normal'
+        response.due_at = now+timedelta(seconds=response.policy['departure_seconds'])
+        message = 'Admin recorded the officer confirmation by phone. Test response only; departure is not yet confirmed.'
     elif a in ('accept', 'depart', 'arrive'):
         expected = {'accept': 'ASSIGNED', 'depart': 'ACCEPTED', 'arrive': 'EN_ROUTE'}[a]
         if not responder: raise HTTPException(403, 'Only the assigned responder can record this action')
@@ -174,7 +191,9 @@ def act(db, item, actor, payload):
         item.status, item.resolved_at, item.resolved_by, item.resolved_by_name = 'RESOLVED', now, actor.id, actor.name
         item.resolution_note = payload.reason
         message = 'Drill closed with a recorded reason. This is not evidence of a real emergency response.'
-    event(db, item, actor, a, payload.reason, message, payload.model_dump(mode='json', exclude={'expected_version', 'reason'}))
+    details = payload.model_dump(mode='json', exclude={'expected_version', 'reason'})
+    if a in ('contact_attempt','confirm_dispatch'): details['assigned_to'] = response.assigned_to
+    event(db, item, actor, a, payload.reason, message, details)
     db.commit()
     return read(db, item, actor)
 

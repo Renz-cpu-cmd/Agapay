@@ -17,6 +17,7 @@ class SosCreate(BaseModel):
     location_source: Literal["gps", "manual"] = "manual"
     accuracy_m: float | None = Field(default=None, ge=0, le=100000)
     location_recorded_at: datetime | None = None
+    request_mode: Literal['practice', 'resident'] = 'practice'
 
     @model_validator(mode="after")
     def validate_location(self):
@@ -37,6 +38,7 @@ class SosTransition(BaseModel):
     model_config = ConfigDict(extra="forbid")
     status: Literal["ACKNOWLEDGED", "RESOLVED"]
     expected_version: int = Field(ge=1)
+    officer_ready_confirmed: bool = False
     resolution_note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
 
 
@@ -82,8 +84,12 @@ class SosRead(BaseModel):
     resolved_by_name: str | None
     resolved_at: datetime | None
     resolution_note: str | None
+    officer_ready_confirmed: bool = False
+    officer_ready_confirmed_by: str | None = None
+    officer_ready_confirmed_at: datetime | None = None
+    has_response_drill: bool = False
 
-    @field_validator("created_at", "location_recorded_at", "acknowledged_at", "resolved_at")
+    @field_validator("created_at", "location_recorded_at", "acknowledged_at", "resolved_at", "officer_ready_confirmed_at")
     @classmethod
     def utc_dates(cls, value):
         if value is None:
@@ -95,3 +101,4 @@ class SosPage(BaseModel):
     items: list[SosRead]
     total: int
     counts: dict[str, int]
+    practice_only: bool = True
