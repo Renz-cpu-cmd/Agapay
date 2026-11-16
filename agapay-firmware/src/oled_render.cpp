@@ -200,10 +200,10 @@ void floodAlert(u8g2_t* g, const Inputs& in) {
 // Display-only. Numbers appear only for an AVAILABLE, unexpired forecast for this station's
 // applied configuration; alarms and the EVACUATE override never depend on it.
 void forecastPage(u8g2_t* g, const Inputs& in) {
-  header(g, "FORECAST", in, 3);
+  header(g, in.localForecastFeed ? "LOCAL FORECAST" : "FORECAST", in, 3);
   const oled::ForecastView& f = in.forecast;
   char value[32], age[8];
-  if (f.fresh(in.nowMs)) {
+  if (oled::forecastVisible(in)) {
     static const uint8_t HORIZONS[] = {30, 60, 90};
     int y = 23;
     for (uint8_t horizon : HORIZONS) {
@@ -211,7 +211,8 @@ void forecastPage(u8g2_t* g, const Inputs& in) {
       for (uint8_t i = 0; i < f.count; ++i) if (f.points[i].horizonMin == horizon) point = &f.points[i];
       char label[12];
       snprintf(label, sizeof(label), "+%u min", static_cast<unsigned>(horizon));
-      if (point) snprintf(value, sizeof(value), "%.0f cm (%.0f-%.0f)", static_cast<double>(point->depthCm),
+      if (point && in.localForecastFeed) snprintf(value, sizeof(value), "~%.1f cm", static_cast<double>(point->depthCm));
+      else if (point) snprintf(value, sizeof(value), "%.0f cm (%.0f-%.0f)", static_cast<double>(point->depthCm),
                           static_cast<double>(point->lowerCm), static_cast<double>(point->upperCm));
       else snprintf(value, sizeof(value), "--");
       row(g, y, label, value);
@@ -219,7 +220,8 @@ void forecastPage(u8g2_t* g, const Inputs& in) {
     }
     oled::formatAge(in.nowMs, f.receivedMs, age, sizeof(age));
     u8g2_SetFont(g, FONT_SMALL);
-    snprintf(value, sizeof(value), "ADVISORY  updated %s ago", age);
+    if (in.localForecastFeed) snprintf(value, sizeof(value), "Not field validated");
+    else snprintf(value, sizeof(value), "ADVISORY  updated %s ago", age);
     centered(g, 54, value);
     centered(g, 63, "Alarms follow sensor only");
     return;
@@ -239,6 +241,7 @@ void forecastPage(u8g2_t* g, const Inputs& in) {
     headline = "No forecast";
     detail = oled::forecastStatusText(f.status);
   }
+  if (in.localForecastFeed) headline = "FORECAST UNAVAILABLE";
   dottedFrame(g, 0, 15, W, 20);
   fit(g, headline, W - 8, FONT_BOLD, FONT_BOLD_SMALL, FONT_TEXT);
   centered(g, 30, headline);

@@ -5,6 +5,12 @@
 #ifndef AGAPAY_LOCAL_DEVELOPMENT
 #define AGAPAY_LOCAL_DEVELOPMENT 0
 #endif
+#ifndef AGAPAY_LOCAL_OLED_FORECAST
+#define AGAPAY_LOCAL_OLED_FORECAST 0
+#endif
+#if AGAPAY_LOCAL_OLED_FORECAST && (AGAPAY_RELEASE_BUILD || !AGAPAY_LOCAL_DEVELOPMENT)
+#error "Local OLED forecasts require an explicit local-development build."
+#endif
 #if (AGAPAY_RELEASE_BUILD + AGAPAY_LOCAL_DEVELOPMENT) != 1
 #error "Select exactly one explicit release or local-development transport profile."
 #endif

@@ -22,13 +22,14 @@ parser.add_argument("--cxx", default=os.environ.get("CXX", "c++"))
 parser.add_argument("--cc", default=os.environ.get("CC"))
 parser.add_argument("--out", type=Path, default=firmware / "docs/oled-mockups")
 parser.add_argument("--arduinojson", type=Path)
+parser.add_argument("--build-dir", type=Path, help="Separate cache for a different U8g2/compiler version")
 args = parser.parse_args()
 clib = args.u8g2 / "src" / "clib"
 if not (clib / "u8g2.h").is_file():
     raise SystemExit("U8g2 clib not found under " + str(clib))
 cxx = shlex.split(args.cxx)
 cc = shlex.split(args.cc) if args.cc else [*cxx[:-1], cxx[-1].replace("c++", "cc")]
-build = firmware / ".pio" / "oled-host"
+build = args.build_dir or firmware / ".pio" / "oled-host"
 (build / "obj").mkdir(parents=True, exist_ok=True)
 exe = ".exe" if os.name == "nt" else ""
 

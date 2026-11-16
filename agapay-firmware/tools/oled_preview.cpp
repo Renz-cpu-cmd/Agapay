@@ -93,6 +93,18 @@ int main(int argc, char** argv) {
   in = onPage(base(), 3); in.forecast.state = oled::ForecastState::REJECTED; in.forecast.rejected = "config mismatch";
   in.forecast.receivedMs = in.nowMs - 4000; emit(out, &g, "24-forecast-rejected-config", in);
   in = onPage(base(), 3); in.wifiUp = false; in.mqttUp = false; emit(out, &g, "25-forecast-none-offline", in);
+  in = onPage(base(), 3); in.localForecastFeed=true;forecastAvailable(in,12000);
+  in.forecast.localPointForecast=true;in.forecast.lifetimeMs=60000;
+  for (unsigned i=0;i<3;++i) { in.forecast.points[i].depthCm=1.2F;in.forecast.points[i].lowerCm=NAN;in.forecast.points[i].upperCm=NAN; }
+  emit(out,&g,"26-local-point-forecast",in);
+  in.forecast.state=oled::ForecastState::NOT_AVAILABLE;std::strcpy(in.forecast.status,"invalid_data");
+  emit(out,&g,"27-local-point-withheld",in);
+  in.forecast.state=oled::ForecastState::AVAILABLE;in.forecast.receivedMs=in.nowMs-61000;
+  emit(out,&g,"28-local-point-expired",in);
+  in.forecast.receivedMs=in.nowMs-1000;in.mqttUp=false;
+  emit(out,&g,"29-local-point-disconnected",in);
+  in.mqttUp=true;in.localTier=oled::Tier::EVACUATE;
+  emit(out,&g,"30-local-point-measured-emergency",in);
   std::fclose(out);
   return 0;
 }

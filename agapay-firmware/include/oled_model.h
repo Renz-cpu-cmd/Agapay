@@ -33,6 +33,8 @@ struct ForecastView {
   uint32_t receivedMs = 0;
   uint32_t lifetimeMs = 0;         // AVAILABLE only: numbers vanish after this
   uint8_t count = 0;
+  bool localPointForecast = false; // no invented uncertainty interval
+  int64_t publishedUtc = 0;
   ForecastPoint points[3];
   bool fresh(uint32_t nowMs) const {
     return state == ForecastState::AVAILABLE && static_cast<uint32_t>(nowMs - receivedMs) < lifetimeMs;
@@ -81,6 +83,7 @@ struct Inputs {
   float benchAdvisoryCm = NAN, benchWarningCm = NAN, benchRedCm = NAN;    // DEMO distance tiers
   float mmPerTip = NAN;
   ForecastView forecast;           // written by the network task only
+  bool localForecastFeed = false;  // explicit local-development firmware profile
   // Network (written by the network task only).
   bool wifiUp = false;
   bool mqttUp = false;
@@ -92,6 +95,11 @@ inline Reading reading(const Inputs& in) {
   if (!in.anySample) return Reading::WAITING;
   if (static_cast<uint32_t>(in.nowMs - in.sampleMs) > STALE_AFTER_MS) return Reading::STALE;
   return in.sampleValid ? Reading::VALID : Reading::SENSOR_ERROR;
+}
+
+inline bool forecastVisible(const Inputs& in) {
+  return in.forecast.fresh(in.nowMs) && (!in.localForecastFeed ||
+    (in.forecast.localPointForecast && in.wifiUp && in.mqttUp && reading(in) == Reading::VALID));
 }
 
 // EVACUATE interrupts paging. The firmware keeps red+buzzer latched when a sensor

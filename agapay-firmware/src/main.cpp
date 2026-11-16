@@ -24,6 +24,9 @@
 #if AGAPAY_OLED
 #include "oled_display.h"
 #include "forecast_message.h"
+#if AGAPAY_LOCAL_OLED_FORECAST
+#include "local_forecast_message.h"
+#endif
 bool forecastSubscribed = false;  // advisory forecast downlink (display-only)
 uint32_t lastForecastSubscribeMs = 0;
 #endif
@@ -79,7 +82,10 @@ constexpr bool OLED_PROTOTYPE_GEOMETRY = true;  // unvalidated bench datum; show
 #endif
 #endif
 constexpr const char* STATION_ID = CONFIGURED_STATION_ID;
-constexpr char FIRMWARE_VERSION[] = "0.4.0";
+#ifndef AGAPAY_FIRMWARE_VERSION
+#define AGAPAY_FIRMWARE_VERSION "0.4.0"
+#endif
+constexpr char FIRMWARE_VERSION[] = AGAPAY_FIRMWARE_VERSION;
 // 0.70 mm/tip confirmed by the operator on 2026-10-12; verify GPIO4 wiring/voltage before powering.
 
 // DEVELOPMENT calibration only: measure mounting height above the depth datum,
@@ -1218,7 +1224,16 @@ bool handleForecastMessage(const char* topic,const uint8_t* payload,unsigned int
   char expected[96];snprintf(expected,sizeof(expected),"agapay/stations/%s/forecast",STATION_ID);
   if (strcmp(topic,expected)!=0) return false;
   struct timeval utc{};gettimeofday(&utc,nullptr);
+#if AGAPAY_LOCAL_OLED_FORECAST
+  static int64_t lastPublished = 0;
+  oled::ForecastView view=forecast::parseLocal(payload,length,STATION_ID,APPLIED_CONFIG_HASH,millis(),static_cast<int64_t>(utc.tv_sec),SENSOR_HEIGHT_CM);
+  if (view.state != oled::ForecastState::REJECTED) {
+    if (view.publishedUtc < lastPublished) view=forecast::reject(millis(),"older message");
+    else lastPublished=view.publishedUtc;
+  }
+#else
   const oled::ForecastView view=forecast::parse(payload,length,STATION_ID,APPLIED_CONFIG_HASH,millis(),static_cast<int64_t>(utc.tv_sec));
+#endif
   oledPublishForecast(view);
   Serial.printf("[FORECAST] advisory status=%s points=%u valid_ms=%lu %s(alarms unaffected)\n",
       view.state==oled::ForecastState::REJECTED?"rejected":view.status,static_cast<unsigned>(view.count),
@@ -1396,6 +1411,7 @@ void publishOled(uint32_t now) {
   in.localTier = static_cast<oled::Tier>(static_cast<uint8_t>(currentLocalTier));
   in.benchProfile = localBenchAlerts;
   in.prototypeGeometry = OLED_PROTOTYPE_GEOMETRY;
+  in.localForecastFeed = AGAPAY_LOCAL_OLED_FORECAST != 0;
   in.anySample = latestSample.uptimeMs != 0;
   in.sampleValid = latestSample.sensorValid;
   in.sampleMs = static_cast<uint32_t>(latestSample.uptimeMs);
