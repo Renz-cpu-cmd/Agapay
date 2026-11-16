@@ -14,8 +14,9 @@
 
 // ======================= WIFI CONFIGURATION ==================
 
-const char* WIFI_SSID = "j";
-const char* WIFI_PASSWORD = "one2eight";
+// Fill in locally before flashing; never commit real network credentials.
+const char* WIFI_SSID = "YOUR_WIFI_SSID";
+const char* WIFI_PASSWORD = "YOUR_WIFI_PASSWORD";
 
 unsigned long lastWifiAttemptMs = 0;
 

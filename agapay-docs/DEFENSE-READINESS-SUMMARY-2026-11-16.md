@@ -36,6 +36,8 @@ Occupancy counts as current for **30 minutes**. After that the app shows the she
 | Suite | Result |
 | --- | --- |
 | Backend core / ML / hybrid | 1,158 passed (58 skipped) / 53 passed / 29 passed |
+
+Backend note: the core run (1,216 tests) started just before 20 numpy-based research tests were moved to the ML profile, so those 20 ran in both suites (ML 53 = 33 + 20). Under the current profile split, core collects 1,196 tests and ML 53; nothing was skipped or lost.
 | Web (`npm test`) | 161 passed; TypeScript clean |
 | Flutter | 372 passed; `flutter analyze` clean |
 | Firmware host tests | All passed |
